@@ -348,12 +348,29 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
         </div>
       </div>
 
-      {/* Critical KPIs Grid */}
+      {/* KPIs Grouped by Domain */}
       <div className="col-span-12">
-        <h3 className="text-lg font-semibold text-slate-300 mb-4 border-l-4 border-blue-500 pl-3">Top Critical Metrics</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {data.categories.flatMap(c => c.kpis).slice(0, 8).map(kpi => (
-            <KpiCard key={kpi.id} kpi={kpi} />
+        <h3 className="text-lg font-semibold text-slate-300 mb-4 border-l-4 border-blue-500 pl-3">Service KPIs</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+          {data.categories.map(cat => (
+            <div key={cat.id}>
+              <div className="flex items-center gap-2 mb-2">
+                <div
+                  className="w-1.5 h-1.5 rounded-full"
+                  style={{
+                    backgroundColor: cat.health >= 90 ? COLORS.STABLE : cat.health >= 80 ? COLORS.WARNING : COLORS.CRITICAL,
+                    boxShadow: `0 0 6px ${cat.health >= 90 ? COLORS.STABLE : cat.health >= 80 ? COLORS.WARNING : COLORS.CRITICAL}80`,
+                  }}
+                />
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{cat.name}</span>
+                <span className="text-[10px] text-slate-600 ml-auto font-mono">{cat.health}%</span>
+              </div>
+              <div className="flex flex-col gap-2">
+                {cat.kpis.map(kpi => (
+                  <KpiCard key={kpi.id} kpi={kpi} />
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </div>
