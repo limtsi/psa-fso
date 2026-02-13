@@ -220,6 +220,88 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
         </div>
       </div>
 
+      {/* Equipment Fleet Summary */}
+      {(() => {
+        const stsOp = data.quayCranes.filter(c => c.status !== HealthStatus.CRITICAL).length;
+        const stsTotal = data.quayCranes.length;
+        const stsAvgGmph = +(data.quayCranes.reduce((s, c) => s + c.gmph, 0) / stsTotal).toFixed(1);
+        const armgOp = data.yardCranes.filter(c => c.status !== HealthStatus.CRITICAL).length;
+        const armgTotal = data.yardCranes.length;
+        const agvActive = data.agvFleet.inMission;
+        const agvTotal = data.agvFleet.total;
+        const agvBatt = data.agvFleet.avgBattery.toFixed(0);
+
+        const fleetItems = [
+          {
+            label: 'STS Cranes',
+            operational: stsOp,
+            total: stsTotal,
+            detail: `Avg ${stsAvgGmph} GMPH`,
+            color: stsOp >= stsTotal * 0.85 ? COLORS.STABLE : stsOp >= stsTotal * 0.7 ? COLORS.WARNING : COLORS.CRITICAL,
+            icon: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18"/><path d="M5 21V3l16 2"/><path d="M8 21v-4"/><path d="M12 21v-7"/><path d="M16 21v-11"/></svg>,
+          },
+          {
+            label: 'ARMG Cranes',
+            operational: armgOp,
+            total: armgTotal,
+            detail: `Yard automation`,
+            color: armgOp >= armgTotal * 0.85 ? COLORS.STABLE : armgOp >= armgTotal * 0.7 ? COLORS.WARNING : COLORS.CRITICAL,
+            icon: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>,
+          },
+          {
+            label: 'AGV Fleet',
+            operational: agvActive,
+            total: agvTotal,
+            detail: `Avg SOC ${agvBatt}%`,
+            color: agvActive >= agvTotal * 0.7 ? COLORS.STABLE : agvActive >= agvTotal * 0.5 ? COLORS.WARNING : COLORS.CRITICAL,
+            icon: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>,
+          },
+          {
+            label: 'Charging',
+            operational: data.agvFleet.charging,
+            total: agvTotal,
+            detail: `${agvTotal - agvActive - data.agvFleet.charging} idle`,
+            color: COLORS.UNKNOWN,
+            icon: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>,
+          },
+        ];
+
+        return (
+          <div className="col-span-12 grid grid-cols-4 gap-4">
+            {fleetItems.map(item => (
+              <div key={item.label} className="glass-panel p-4 rounded-xl flex items-center gap-3">
+                <div className="p-2 rounded-lg" style={{ backgroundColor: item.color + '15', color: item.color }}>
+                  {item.icon}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">{item.label}</p>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-lg font-bold text-slate-100">{item.operational}</span>
+                    <span className="text-[10px] text-slate-500">/ {item.total}</span>
+                  </div>
+                  <p className="text-[10px] text-slate-500">{item.detail}</p>
+                </div>
+                <div className="w-10 h-10 relative">
+                  <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
+                    <circle cx="18" cy="18" r="15" fill="none" stroke="#334155" strokeWidth="3" />
+                    <circle
+                      cx="18" cy="18" r="15" fill="none"
+                      stroke={item.color}
+                      strokeWidth="3"
+                      strokeDasharray={`${(item.operational / item.total) * 94.2} 94.2`}
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <span className="absolute inset-0 flex items-center justify-center text-[8px] font-bold text-slate-300">
+                    {Math.round((item.operational / item.total) * 100)}%
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
+
       {/* Critical KPIs Grid */}
       <div className="col-span-12">
         <h3 className="text-lg font-semibold text-slate-300 mb-4 border-l-4 border-blue-500 pl-3">Top Critical Metrics</h3>
