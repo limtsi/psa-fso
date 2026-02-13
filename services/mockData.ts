@@ -1,0 +1,126 @@
+
+import { HealthStatus, PortData, ServiceCategory, KpiMetric, Alert, AgvStatus, QuayCraneMetric, YardCraneMetric } from '../types';
+
+const generateKpis = (categoryName: string): KpiMetric[] => {
+  const kpis: KpiMetric[] = [];
+  
+  if (categoryName === 'Berth Operations') {
+    kpis.push({
+      id: 'bo-1', name: 'Berth Occupancy', value: 88 + Math.random() * 10, unit: '%', target: 85, status: HealthStatus.STABLE, trend: 'stable', history: Array.from({length: 10}, () => 80 + Math.random() * 15)
+    });
+    kpis.push({
+      id: 'bo-2', name: 'Avg Waiting Time', value: 1.5 + Math.random() * 2, unit: 'hrs', target: 2, status: HealthStatus.STABLE, trend: 'up', history: Array.from({length: 10}, () => 1 + Math.random() * 3)
+    });
+  } else if (categoryName === 'Container Handling') {
+    kpis.push({
+      id: 'ch-1', name: 'Moves Per Hour', value: 24 + Math.random() * 8, unit: 'MPH', target: 30, status: HealthStatus.WARNING, trend: 'down', history: Array.from({length: 10}, () => 20 + Math.random() * 15)
+    });
+    kpis.push({
+      id: 'ch-2', name: 'AGV Utilization', value: 65 + Math.random() * 15, unit: '%', target: 75, status: HealthStatus.WARNING, trend: 'stable', history: Array.from({length: 10}, () => 60 + Math.random() * 20)
+    });
+  } else if (categoryName === 'Terminal Operations') {
+    kpis.push({
+      id: 'to-1', name: 'System Uptime', value: 99.5 + Math.random() * 0.5, unit: '%', target: 99.9, status: HealthStatus.STABLE, trend: 'stable', history: Array.from({length: 10}, () => 99.0 + Math.random() * 1.0)
+    });
+  } else if (categoryName === 'IT Infrastructure') {
+    kpis.push({
+      id: 'it-1', name: 'Network Uptime', value: 99.8 + Math.random() * 0.2, unit: '%', target: 99.9, status: HealthStatus.STABLE, trend: 'stable', history: Array.from({length: 10}, () => 99.6 + Math.random() * 0.4)
+    });
+  } else if (categoryName === 'OT/SCADA Systems') {
+    kpis.push({
+      id: 'ot-1', name: 'Cellular Uptime', value: 99.7 + Math.random() * 0.3, unit: '%', target: 99.9, status: HealthStatus.STABLE, trend: 'stable', history: Array.from({length: 10}, () => 99.5 + Math.random() * 0.5)
+    });
+  }
+
+  kpis.forEach(kpi => {
+    if (kpi.name === 'Avg Waiting Time') {
+        kpi.status = kpi.value > 4 ? HealthStatus.CRITICAL : kpi.value > 2 ? HealthStatus.WARNING : HealthStatus.STABLE;
+    } else if (kpi.name === 'Moves Per Hour') {
+        kpi.status = kpi.value < 20 ? HealthStatus.CRITICAL : kpi.value < 28 ? HealthStatus.WARNING : HealthStatus.STABLE;
+    } else if (kpi.name.includes('Uptime')) {
+        kpi.status = kpi.value < 99.0 ? HealthStatus.CRITICAL : kpi.value < 99.7 ? HealthStatus.WARNING : HealthStatus.STABLE;
+    }
+  });
+
+  return kpis;
+};
+
+export const fetchPortData = (): PortData => {
+  const categories: ServiceCategory[] = [
+    { id: '1', name: 'Berth Operations', health: 92, kpis: generateKpis('Berth Operations'), alerts: [] },
+    { id: '2', name: 'Container Handling', health: 78, kpis: generateKpis('Container Handling'), alerts: [] },
+    { id: '3', name: 'Terminal Operations', health: 85, kpis: generateKpis('Terminal Operations'), alerts: [] },
+    { id: '4', name: 'IT Infrastructure', health: 98, kpis: generateKpis('IT Infrastructure'), alerts: [] },
+    { id: '5', name: 'OT/SCADA Systems', health: 95, kpis: generateKpis('OT/SCADA Systems'), alerts: [] },
+  ];
+
+  const alerts: Alert[] = [
+    { id: 'a1', timestamp: new Date().toLocaleTimeString(), category: 'Berth Operations', message: 'Vessel "MSC LEO" waiting time exceeding 3.5 hrs', severity: 'medium', status: 'active' },
+    { id: 'a2', timestamp: new Date().toLocaleTimeString(), category: 'Container Handling', message: 'AGV-042 communication loss in Yard Block 7', severity: 'high', status: 'active' },
+  ];
+
+  const overallHealth = categories.reduce((acc, cat) => acc + cat.health, 0) / categories.length;
+
+  const agvFleet: AgvStatus = {
+    total: 150,
+    inMission: 112 + Math.floor(Math.random() * 10),
+    charging: 22 + Math.floor(Math.random() * 5),
+    avgBattery: 78 + Math.random() * 10
+  };
+
+  const vesselNames = [
+    'Ever Given', 'Maersk Mc-Kinney', 'CMA CGM Rivoli', 'HMM Rotterdam',
+    'MSC Oscar', 'OOCL Hong Kong', 'Yang Ming Warmth', 'ONE Columba',
+  ];
+
+  // Only Tuas Finger 2 and 3 are operational; Finger 1 and 4 are future builds
+  // 4 STS cranes per yard block, naming: STS-[Finger][Block][Crane]
+  const quayCranes: QuayCraneMetric[] = [];
+  for (const finger of [2, 3]) {
+    for (let block = 1; block <= 4; block++) {
+      const vesselIdx = (finger - 2) * 4 + (block - 1);
+      for (let crane = 1; crane <= 4; crane++) {
+        const gmph = 18 + Math.random() * 15;
+        const availability = 80 + Math.random() * 20;
+        quayCranes.push({
+          id: `STS-${finger}${block}${crane}`,
+          gmph,
+          availability,
+          status: gmph < 22 || availability < 85 ? HealthStatus.WARNING : HealthStatus.STABLE,
+          vesselName: vesselNames[vesselIdx],
+        });
+      }
+    }
+  }
+
+  const yardCranes: YardCraneMetric[] = [];
+  for (const i of [2, 3]) { // Only operational fingers
+    for (let j = 1; j <= 4; j++) { // For each block
+      yardCranes.push({
+        id: `ARMG-${i}${j}-1`,
+        blockId: `T${i}${j}`,
+        movesPerHour: 15 + Math.random() * 10,
+        availability: 95 + Math.random() * 5,
+        status: Math.random() > 0.1 ? HealthStatus.STABLE : HealthStatus.WARNING
+      });
+      yardCranes.push({
+        id: `ARMG-${i}${j}-2`,
+        blockId: `T${i}${j}`,
+        movesPerHour: 14 + Math.random() * 10,
+        availability: 94 + Math.random() * 6,
+        status: Math.random() > 0.05 ? HealthStatus.STABLE : HealthStatus.CRITICAL
+      });
+    }
+  }
+
+  return {
+    overallHealth,
+    categories,
+    activeAlerts: alerts,
+    vesselQueue: 12 + Math.floor(Math.random() * 5),
+    revenueImpact: 125000 + Math.random() * 50000,
+    agvFleet,
+    quayCranes,
+    yardCranes
+  };
+};

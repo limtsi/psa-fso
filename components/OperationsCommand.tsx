@@ -1,0 +1,333 @@
+
+import React, { useState } from 'react';
+import { PortData, HealthStatus, YardCraneMetric } from '../types';
+import { Icons, COLORS } from '../constants';
+
+interface OperationsCommandProps {
+  data: PortData;
+}
+
+export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) => {
+  const terminals = ['Tuas Finger 1', 'Tuas Finger 2', 'Tuas Finger 3', 'Tuas Finger 4'];
+  const [selectedTerminal, setSelectedTerminal] = useState(terminals[0]);
+  const fingerNum = selectedTerminal.slice(-1);
+  const isOperational = fingerNum === '2' || fingerNum === '3';
+
+  // Filter cranes for the selected finger
+  const fingerQuayCranes = data.quayCranes.filter(qc => qc.id.startsWith(`STS-${fingerNum}`));
+  const fingerYardCranes = data.yardCranes.filter(yc => yc.blockId.startsWith(`T${fingerNum}`));
+
+  return (
+    <div className="flex flex-col h-full overflow-hidden">
+      {/* Sub Header */}
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex gap-2">
+            {terminals.map(t => (
+                <button 
+                    key={t}
+                    onClick={() => setSelectedTerminal(t)}
+                    className={`px-4 py-2 rounded-lg text-sm transition-all ${selectedTerminal === t ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20 font-bold' : 'glass-panel text-slate-400 hover:text-white'}`}
+                >
+                    {t}
+                </button>
+            ))}
+        </div>
+        <div className="flex items-center gap-4 text-xs font-mono text-slate-500 bg-slate-900/50 px-3 py-1.5 rounded-full border border-slate-800">
+            <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" /> Finger {fingerNum} Live</span>
+            <span>NEXT PREDICTION: 04:32</span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-12 gap-5 flex-1 overflow-hidden">
+        {/* Main Automation Map (Glass Table) */}
+        <div className="col-span-12 lg:col-span-9 flex flex-col gap-5">
+            <div className="flex-1 glass-panel rounded-2xl relative overflow-hidden bg-slate-950">
+                {/* Visual Grid Lines */}
+                <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: 'linear-gradient(#334155 1px, transparent 1px), linear-gradient(90deg, #334155 1px, transparent 1px)', backgroundSize: '60px 60px' }} />
+                
+                <div className="relative w-full h-full p-8 flex flex-col justify-between">
+                  {isOperational ? (<>
+                    {/* QUAY CRANES (STS) SECTION - Grouped by Yard Block */}
+                    <div className="flex flex-col gap-2">
+                        <div className="flex justify-between items-center mb-2 px-2">
+                            <h4 className="text-[10px] font-black text-blue-400 uppercase tracking-widest">Quay Cranes (Ship-to-Shore)</h4>
+                            <span className="text-[9px] text-slate-500">Function: Ship ↔ AGV Transfer</span>
+                        </div>
+                        <div className="grid grid-cols-4 gap-4 border-b border-slate-800/50 pb-6">
+                            {[1, 2, 3, 4].map(block => {
+                                const blockCranes = fingerQuayCranes.filter(qc => qc.id.startsWith(`STS-${fingerNum}${block}`));
+                                const blockVessel = blockCranes[0]?.vesselName;
+                                return (
+                                    <div key={block} className="flex flex-col items-center gap-2">
+                                        <div className="text-[8px] font-mono text-blue-300 mb-1 truncate w-full text-center">{blockVessel}</div>
+                                        <div className="flex gap-1.5">
+                                            {blockCranes.map(crane => (
+                                                <div key={crane.id} className="flex flex-col items-center gap-1 group cursor-pointer relative">
+                                                    <div className={`w-12 h-20 rounded border-t-4 flex flex-col items-center justify-center transition-all ${crane.status === HealthStatus.STABLE ? 'bg-slate-800/50 border-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.1)]' : 'bg-amber-500/10 border-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.1)]'}`}>
+                                                        <div className="opacity-70 scale-75"><Icons.Crane /></div>
+                                                        <span className="text-[7px] font-bold mt-0.5 tracking-tighter">{crane.id}</span>
+                                                    </div>
+                                                    <div className="text-[8px] font-mono text-slate-500">{crane.gmph.toFixed(1)}</div>
+                                                    <div className="absolute -bottom-8 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900 border border-slate-700 p-1.5 rounded z-20 pointer-events-none whitespace-nowrap">
+                                                        <p className="text-[7px] text-slate-300">STS Transfer Active</p>
+                                                        <p className="text-[7px] text-blue-400">{crane.gmph.toFixed(1)} GMPH | {crane.availability.toFixed(0)}% Avail</p>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        <span className="text-[8px] text-slate-600 font-mono">Block T{fingerNum}{block}</span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    {/* AGV Transport Corridor: 2 inbound lanes (L→R) + 2 outbound lanes (R→L) */}
+                    {(() => {
+                        const utilization = data.agvFleet.inMission / data.agvFleet.total;
+                        const lanes = [
+                            { label: 'IN-1',  direction: 'inbound',  color: '#3b82f6' },
+                            { label: 'IN-2',  direction: 'inbound',  color: '#60a5fa' },
+                            { label: 'OUT-1', direction: 'outbound', color: '#f59e0b' },
+                            { label: 'OUT-2', direction: 'outbound', color: '#fbbf24' },
+                        ];
+                        const baseSpeeds = [8, 10, 9, 11];
+                        let agvSeq = 1;
+                        return (
+                            <div className="relative my-2 overflow-hidden" style={{ height: '110px' }}>
+                                <div className="absolute top-0 left-1/2 -translate-x-1/2 text-[9px] text-slate-600 font-mono tracking-widest flex items-center gap-3">
+                                    <span>ENTRANCE (Block 1)</span>
+                                    <span>{'←'} AGV TRANSPORT CORRIDOR {'→'}</span>
+                                    <span>(Block 4)</span>
+                                </div>
+                                {/* Divider between inbound and outbound */}
+                                <div className="absolute left-0 w-full border-t border-dashed border-slate-700" style={{ top: '57px' }} />
+                                <div className="absolute right-2 text-[7px] text-slate-700 font-mono" style={{ top: '14px' }}>INBOUND →</div>
+                                <div className="absolute right-2 text-[7px] text-slate-700 font-mono" style={{ top: '62px' }}>← OUTBOUND</div>
+                                {lanes.map((lane, idx) => {
+                                    const laneY = 18 + idx * 22;
+                                    const maxAgvs = Math.round(utilization * 4);
+                                    const agvCount = Math.max(0, Math.min(4, maxAgvs - Math.floor(Math.random() * 2)));
+                                    const isInbound = lane.direction === 'inbound';
+                                    const animName = isInbound ? 'driveIn' : 'driveOut';
+                                    const agvs = Array.from({ length: agvCount }, () => {
+                                        const id = `AGV-${String(agvSeq++).padStart(3, '0')}`;
+                                        const speed = baseSpeeds[idx] + Math.floor(Math.random() * 4);
+                                        const delay = Math.floor(Math.random() * speed);
+                                        return { id, speed, delay };
+                                    });
+                                    return (
+                                        <div key={lane.label}>
+                                            {/* Lane track */}
+                                            <div className="absolute left-0 w-full h-px bg-slate-800" style={{ top: `${laneY + 8}px` }} />
+                                            <div className="absolute left-0 w-full h-px blur-sm" style={{ top: `${laneY + 8}px`, backgroundColor: `${lane.color}33` }} />
+                                            {/* Lane label */}
+                                            <div className="absolute left-1 text-[7px] font-mono" style={{ top: `${laneY}px`, color: `${lane.color}99` }}>{lane.label}</div>
+                                            {/* AGVs */}
+                                            {agvs.map(agv => (
+                                                <div key={agv.id} className="absolute" style={{ top: `${laneY + 2}px`, animation: `${animName} ${agv.speed}s ${agv.delay}s linear infinite` }}>
+                                                    <div className="w-10 h-5 rounded flex items-center justify-center shadow-lg" style={{ backgroundColor: lane.color, boxShadow: `0 0 12px ${lane.color}` }}>
+                                                        <span className="text-[6px] font-bold text-white">{agv.id}</span>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        );
+                    })()}
+
+                    {/* YARD STORAGE & LOGISTICS SECTION */}
+                    <div className="flex flex-col gap-2">
+                         <div className="flex justify-between items-center px-2">
+                            <h4 className="text-[10px] font-black text-cyan-400 uppercase tracking-widest">Yard Storage Blocks & Automated Cranes (ARMG)</h4>
+                            <span className="text-[9px] text-slate-500">Function: Stacking & Retrieval</span>
+                        </div>
+                        <div className="grid grid-cols-4 gap-4">
+                            {[1, 2, 3, 4].map(i => {
+                                const density = 65 + (i * 7) + Math.floor(Math.random() * 5);
+                                const blockId = `T${fingerNum}${i}`;
+                                const blockCranes = fingerYardCranes.filter(yc => yc.blockId === blockId);
+
+                                return (
+                                    <div key={i} className={`h-48 glass-panel rounded-xl p-4 flex flex-col border-b-4 transition-colors ${density > 85 ? 'border-red-500 bg-red-500/5' : 'border-cyan-500 bg-cyan-500/5'}`}>
+                                        <div className="flex justify-between items-center mb-2">
+                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-tight">YARD BLOCK {blockId}</span>
+                                            <div className={`w-1.5 h-1.5 rounded-full ${density > 85 ? 'bg-red-500 shadow-[0_0_8px_#ef4444]' : 'bg-green-500'}`} />
+                                        </div>
+
+                                        <div className="flex-1 flex flex-col justify-center">
+                                            <div className="flex items-baseline gap-1">
+                                                <span className="text-2xl font-black">{density}%</span>
+                                                <span className="text-[8px] text-slate-500 uppercase">Density</span>
+                                            </div>
+
+                                            {/* Yard Cranes within this block */}
+                                            <div className="mt-3 pt-3 border-t border-slate-800/50">
+                                                <div className="text-[8px] text-slate-500 uppercase font-bold mb-2">Yard Cranes (ARMG)</div>
+                                                <div className="flex gap-2">
+                                                    {blockCranes.map(yc => (
+                                                        <div key={yc.id} className="flex-1 flex flex-col items-center bg-slate-900/50 p-1.5 rounded border border-slate-800 group relative">
+                                                            <div className={`w-1 h-1 rounded-full mb-1 ${yc.status === HealthStatus.STABLE ? 'bg-green-500' : 'bg-red-500'}`} />
+                                                            <span className="text-[7px] text-slate-400 font-mono">{yc.id.split('-').pop()}</span>
+                                                            <div className="text-[8px] font-bold text-slate-300 mt-0.5">{yc.movesPerHour.toFixed(0)}</div>
+                                                            {/* Mini tooltip for yard crane */}
+                                                            <div className="absolute -top-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-800 text-[7px] px-1 py-0.5 rounded border border-slate-700 pointer-events-none z-30">
+                                                                {yc.availability.toFixed(0)}% AVAIL
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="mt-4 h-1 bg-slate-800 rounded-full overflow-hidden">
+                                            <div className={`h-full ${density > 85 ? 'bg-red-500' : 'bg-cyan-500'}`} style={{ width: `${density}%` }} />
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                  </>) : (
+                    /* FUTURE PLACEMENT - Finger 1 & 4 */
+                    <div className="flex-1 flex flex-col items-center justify-center gap-6">
+                        <div className="w-20 h-20 rounded-2xl border-2 border-dashed border-slate-700 flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-slate-600"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+                        </div>
+                        <div className="text-center">
+                            <h3 className="text-lg font-bold text-slate-500 mb-2">{selectedTerminal} — Future Placement</h3>
+                            <p className="text-sm text-slate-600 max-w-md">This terminal finger is planned for future development. Infrastructure placement for STS cranes, AGV corridors, and yard blocks will be configured once construction is completed.</p>
+                        </div>
+                        <div className="grid grid-cols-4 gap-4 mt-2">
+                            {[1, 2, 3, 4].map(block => (
+                                <div key={block} className="flex flex-col items-center gap-2">
+                                    <div className="flex gap-1.5">
+                                        {[1, 2, 3, 4].map(crane => (
+                                            <div key={crane} className="w-12 h-20 rounded border-2 border-dashed border-slate-800 flex flex-col items-center justify-center">
+                                                <span className="text-[7px] text-slate-700 font-mono">STS-{fingerNum}{block}{crane}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <span className="text-[8px] text-slate-700 font-mono">Block T{fingerNum}{block}</span>
+                                </div>
+                            ))}
+                        </div>
+                        <p className="text-[10px] text-slate-700 uppercase tracking-widest font-mono mt-2">Planned Crane Positions</p>
+                    </div>
+                  )}
+                </div>
+            </div>
+
+            {/* Automation Status Strip */}
+            <div className="grid grid-cols-4 gap-4">
+                <div className="glass-panel p-4 rounded-xl flex items-center justify-between">
+                    <div>
+                        <p className="text-[10px] text-slate-500 uppercase font-bold">AGV Fleet Status</p>
+                        <p className="text-xl font-bold">{data.agvFleet.inMission} / {data.agvFleet.total}</p>
+                    </div>
+                    <div className="text-blue-500"><Icons.Activity /></div>
+                </div>
+                <div className="glass-panel p-4 rounded-xl flex items-center justify-between">
+                    <div>
+                        <p className="text-[10px] text-slate-500 uppercase font-bold">Quay (STS) Performance</p>
+                        <p className="text-xl font-bold">28.4 <span className="text-xs text-slate-500 font-normal">AVG GMPH</span></p>
+                    </div>
+                    <div className="text-blue-400"><Icons.Crane /></div>
+                </div>
+                <div className="glass-panel p-4 rounded-xl flex items-center justify-between">
+                    <div>
+                        <p className="text-[10px] text-slate-500 uppercase font-bold">Yard (ARMG) Efficiency</p>
+                        <p className="text-xl font-bold">18.1 <span className="text-xs text-slate-500 font-normal">AVG MPH</span></p>
+                    </div>
+                    <div className="text-cyan-500"><Icons.Server /></div>
+                </div>
+                <div className="glass-panel p-4 rounded-xl flex items-center justify-between">
+                    <div>
+                        <p className="text-[10px] text-slate-500 uppercase font-bold">Energy Fleet SOC</p>
+                        <p className="text-xl font-bold text-green-400">{data.agvFleet.avgBattery.toFixed(1)}%</p>
+                    </div>
+                    <div className="text-green-500">
+                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="7" width="16" height="10" rx="2" ry="2"/><line x1="22" y1="11" x2="22" y2="13"/></svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {/* Sidebar Diagnostics */}
+        <div className="col-span-12 lg:col-span-3 flex flex-col gap-5 overflow-y-auto pr-2">
+            
+            {/* AI Assistant Insight */}
+            <div className="glass-panel p-5 rounded-2xl border border-blue-500/30 bg-blue-500/5 relative overflow-hidden group">
+                 <div className="absolute top-0 right-0 p-2 opacity-10 group-hover:opacity-30 transition-opacity"><Icons.Activity /></div>
+                 <h3 className="text-xs font-black text-blue-400 mb-3 uppercase flex items-center gap-2">
+                    Operational Intelligence
+                </h3>
+                <p className="text-xs text-slate-300 leading-relaxed italic border-l-2 border-blue-500/50 pl-3">
+                    {isOperational
+                      ? `"Predictive flow analysis for ${selectedTerminal} detects synchronization lag between Quay Crane STS-${fingerNum}31 and local AGV fleet. Recommend prioritizing Yard Block T${fingerNum}2 for stacking to reduce travel distance."`
+                      : `"${selectedTerminal} is currently in future placement phase. No active operational data available for analysis."`
+                    }
+                </p>
+                {isOperational && (
+                  <button className="mt-4 w-full py-2 bg-blue-600/20 hover:bg-blue-600/40 border border-blue-500/30 rounded-lg text-[10px] font-bold uppercase transition-all">Optimize STS Cycle</button>
+                )}
+            </div>
+
+            {/* Automation Health Check */}
+            <div className="glass-panel p-5 rounded-2xl">
+                <h3 className="text-xs font-black text-slate-500 mb-4 uppercase tracking-widest">Automation Control Health</h3>
+                <div className="space-y-4">
+                    {data.categories.map(cat => (
+                        <div key={cat.id} className="group">
+                            <div className="flex justify-between items-center text-xs mb-1">
+                                <span className="text-slate-400 group-hover:text-white transition-colors">{cat.name}</span>
+                                <span className={`font-mono ${cat.health > 90 ? 'text-green-500' : 'text-amber-500'}`}>{cat.health}%</span>
+                            </div>
+                            <div className="w-full bg-slate-900 h-1 rounded-full overflow-hidden">
+                                <div 
+                                    className={`h-full transition-all duration-1000 ${cat.health > 90 ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]'}`} 
+                                    style={{ width: `${cat.health}%` }} 
+                                />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            {/* Quick Actions */}
+            <div className="grid grid-cols-2 gap-3">
+                <button className="p-3 glass-panel rounded-xl hover:bg-slate-800 transition-all text-left border border-slate-800 hover:border-blue-500/30">
+                    <p className="text-[9px] text-slate-500 uppercase font-bold">Emergency</p>
+                    <p className="text-sm font-bold text-red-400">E-STOP</p>
+                </button>
+                <button className="p-3 glass-panel rounded-xl hover:bg-slate-800 transition-all text-left border border-slate-800 hover:border-blue-500/30">
+                    <p className="text-[9px] text-slate-500 uppercase font-bold">Fleet</p>
+                    <p className="text-sm font-bold">Re-Route</p>
+                </button>
+                <button className="p-3 glass-panel rounded-xl hover:bg-slate-800 transition-all text-left border border-slate-800 hover:border-blue-500/30">
+                    <p className="text-[9px] text-slate-500 uppercase font-bold">Yard</p>
+                    <p className="text-sm font-bold">Reshuffle</p>
+                </button>
+                <button className="p-3 glass-panel rounded-xl hover:bg-slate-800 transition-all text-left border border-slate-800 hover:border-blue-500/30">
+                    <p className="text-[9px] text-slate-500 uppercase font-bold">Berth</p>
+                    <p className="text-sm font-bold">Planning</p>
+                </button>
+            </div>
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes driveIn {
+            from { transform: translateX(-60px); }
+            to { transform: translateX(calc(100vw)); }
+        }
+        @keyframes driveOut {
+            from { transform: translateX(calc(100vw - 60px)); }
+            to { transform: translateX(-60px); }
+        }
+      `}</style>
+    </div>
+  );
+};

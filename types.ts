@@ -1,0 +1,69 @@
+
+export enum HealthStatus {
+  CRITICAL = 'CRITICAL',
+  WARNING = 'WARNING',
+  STABLE = 'STABLE',
+  UNKNOWN = 'UNKNOWN'
+}
+
+export interface KpiMetric {
+  id: string;
+  name: string;
+  value: number;
+  unit: string;
+  target: number;
+  status: HealthStatus;
+  trend: 'up' | 'down' | 'stable';
+  history: number[];
+}
+
+export interface AgvStatus {
+  total: number;
+  inMission: number;
+  charging: number;
+  avgBattery: number;
+}
+
+export interface QuayCraneMetric {
+  id: string;
+  gmph: number; // Gross Moves Per Hour (Ship to Shore)
+  availability: number;
+  status: HealthStatus;
+  vesselName?: string;
+}
+
+export interface YardCraneMetric {
+  id: string;
+  blockId: string;
+  movesPerHour: number;
+  availability: number;
+  status: HealthStatus;
+}
+
+export interface ServiceCategory {
+  id: string;
+  name: string;
+  health: number;
+  kpis: KpiMetric[];
+  alerts: Alert[];
+}
+
+export interface Alert {
+  id: string;
+  timestamp: string;
+  category: string;
+  message: string;
+  severity: 'high' | 'medium' | 'low';
+  status: 'active' | 'acknowledged';
+}
+
+export interface PortData {
+  overallHealth: number;
+  categories: ServiceCategory[];
+  activeAlerts: Alert[];
+  vesselQueue: number;
+  revenueImpact: number;
+  agvFleet: AgvStatus;
+  quayCranes: QuayCraneMetric[];
+  yardCranes: YardCraneMetric[];
+}

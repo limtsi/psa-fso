@@ -1,0 +1,5 @@
+{
+  "name": "PSA Port Command Center (Splunk ITSI Style)",
+  "description": "A high-fidelity command center dashboard for PSA Singapore, mimicking Splunk ITSI Glass Tables. Features real-time KPI monitoring, executive overviews, and operations command layouts for port logistics.",
+  "requestFramePermissions": []
+}

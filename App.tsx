@@ -1,0 +1,127 @@
+
+import React, { useState, useEffect, useCallback } from 'react';
+import { PortData } from './types';
+import { fetchPortData } from './services/mockData';
+import { getAIBriefing } from './ollamaService';
+import { ExecutiveDashboard } from './components/ExecutiveDashboard';
+import { OperationsCommand } from './components/OperationsCommand';
+
+const App: React.FC = () => {
+  const [data, setData] = useState<PortData | null>(null);
+  const [activeTab, setActiveTab] = useState<'executive' | 'operations'>('executive');
+  const [aiBriefing, setAiBriefing] = useState<string>("Initializing intelligence...");
+  const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const refreshData = useCallback(async () => {
+    setIsRefreshing(true);
+    const newData = fetchPortData();
+    setData(newData);
+    setLastRefresh(new Date());
+    
+    // Attempt AI briefing
+    try {
+      const briefing = await getAIBriefing(newData);
+      setAiBriefing(briefing);
+    } catch (err) {
+      console.warn("AI briefing failed", err);
+    }
+    
+    setTimeout(() => setIsRefreshing(false), 500);
+  }, []);
+
+  useEffect(() => {
+    refreshData();
+    const interval = setInterval(refreshData, 30000); // Refresh every 30s
+    return () => clearInterval(interval);
+  }, [refreshData]);
+
+  if (!data) return <div className="h-screen w-full flex items-center justify-center text-blue-500 font-bold text-xl animate-pulse">PSA PORT COMMAND CENTER LOADING...</div>;
+
+  return (
+    <div className="h-screen w-full flex flex-col p-4 md:p-6 bg-[#0c0f14] overflow-hidden">
+      {/* Global Header */}
+      <header className="flex flex-col md:flex-row items-center justify-between mb-8 gap-4">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center font-black text-2xl shadow-lg shadow-blue-500/20">PSA</div>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-white uppercase">Port Command Center</h1>
+            <div className="flex items-center gap-2">
+                <span className="inline-block w-2 h-2 rounded-full bg-green-500 status-pulse" />
+                <span className="text-[10px] text-slate-400 font-medium uppercase tracking-widest">System Online • Singapore Hub</span>
+            </div>
+          </div>
+        </div>
+
+        <nav className="flex items-center glass-panel p-1 rounded-xl">
+          <button 
+            onClick={() => setActiveTab('executive')}
+            className={`px-6 py-2 rounded-lg text-sm font-semibold transition-all ${activeTab === 'executive' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'}`}
+          >
+            Executive Overview
+          </button>
+          <button 
+            onClick={() => setActiveTab('operations')}
+            className={`px-6 py-2 rounded-lg text-sm font-semibold transition-all ${activeTab === 'operations' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'}`}
+          >
+            Operations Command
+          </button>
+        </nav>
+
+        <div className="flex items-center gap-6">
+            <div className="text-right hidden lg:block">
+                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Last Refresh</p>
+                <p className="text-sm font-mono text-slate-300">{lastRefresh.toLocaleTimeString()}</p>
+            </div>
+            <button 
+                onClick={refreshData}
+                disabled={isRefreshing}
+                className={`p-3 rounded-full glass-panel hover:bg-slate-700 transition-all ${isRefreshing ? 'animate-spin' : ''}`}
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+            </button>
+        </div>
+      </header>
+
+      {/* Main Content Area */}
+      <main className="flex-1 overflow-hidden relative">
+        {/* Intelligence Banner */}
+        <div className="mb-6 glass-panel border-l-4 border-amber-500 p-4 rounded-r-xl flex items-center gap-4 animate-[slideIn_0.5s_ease-out]">
+            <div className="p-2 bg-amber-500/10 text-amber-500 rounded-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>
+            </div>
+            <div className="flex-1">
+                <p className="text-[10px] text-amber-500 font-bold uppercase tracking-tighter mb-0.5">Automated Intelligence Summary</p>
+                <p className="text-sm text-slate-300 leading-snug">{aiBriefing}</p>
+            </div>
+        </div>
+
+        {/* View Switcher */}
+        <div className="h-full">
+            {activeTab === 'executive' ? (
+                <ExecutiveDashboard data={data} />
+            ) : (
+                <OperationsCommand data={data} />
+            )}
+        </div>
+      </main>
+
+      <footer className="mt-4 pt-4 border-t border-slate-800 flex justify-between items-center text-[10px] text-slate-500 uppercase font-bold tracking-widest">
+        <div>© 2024 PSA Singapore - Operational Technology Division</div>
+        <div className="flex gap-4">
+            <span className="flex items-center gap-1"><span className="w-1 h-1 rounded-full bg-slate-500" /> SECURE CONTEXT</span>
+            <span className="flex items-center gap-1"><span className="w-1 h-1 rounded-full bg-slate-500" /> API: v2.4.1-stable</span>
+        </div>
+      </footer>
+
+      <style>{`
+        @keyframes slideIn {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default App;
