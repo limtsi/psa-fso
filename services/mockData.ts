@@ -211,6 +211,14 @@ export const fetchPortData = (): PortData => {
       detail: `${(99.7 + Math.random() * 0.3).toFixed(2)}% uptime`,
     },
     {
+      id: 'infra-net',
+      name: 'Wired / Wireless',
+      status: Math.random() > 0.06 ? HealthStatus.STABLE : HealthStatus.WARNING,
+      metric: +(38 + Math.random() * 16).toFixed(1),
+      metricUnit: 'Gbps throughput',
+      detail: `${(99.8 + Math.random() * 0.2).toFixed(2)}% combined SLA`,
+    },
+    {
       id: 'infra-eda',
       name: 'Event Broker',
       status: Math.random() > 0.04 ? HealthStatus.STABLE : HealthStatus.WARNING,

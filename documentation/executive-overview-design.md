@@ -128,6 +128,7 @@ This panel surfaces the health of the underlying IT/OT infrastructure stack that
 | Node | Key Metric | Simulated Range | Detail | Relevance |
 |------|-----------|-----------------|--------|-----------|
 | 5G Network | Latency | 6–12ms | Uptime % | PSA's private 5G network (Singtel/Ericsson) enables real-time AGV control. Latency target is <10ms. |
+| Wired / Wireless | Core Throughput | 38–54 Gbps | Combined SLA % | Cisco-managed wired and wireless campus network supporting terminal operations, CCTV, and office connectivity. |
 | Event Broker | Queue Depth | 800–1,200 | Avg propagation delay | Solace PubSub+ message queues — high depth may indicate downstream processing delays. |
 | Edge Compute | CPU % | 42–72% | Memory % | Terminal-side edge compute nodes processing real-time telemetry from cranes, AGVs, and sensors. |
 | SCADA / PLC | Controller Count | 248–256 | % Connected | Industrial controllers managing physical equipment. Connectivity drop indicates field device issues. |

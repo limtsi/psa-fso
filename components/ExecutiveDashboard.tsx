@@ -311,7 +311,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
             </div>
             <div>
               <h3 className="font-semibold text-slate-200 text-sm">Digital Infrastructure</h3>
-              <p className="text-[10px] text-slate-500 uppercase tracking-wider">Cisco Network &bull; 5G &bull; Edge Compute &bull; SCADA/PLC</p>
+              <p className="text-[10px] text-slate-500 uppercase tracking-wider">Cisco Network &bull; 5G &bull; Wired/Wireless &bull; Edge Compute &bull; SCADA/PLC</p>
             </div>
           </div>
           <span
@@ -325,7 +325,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
             {statusLabel(data.infraHealth.overallStatus)}
           </span>
         </div>
-        <div className="grid grid-cols-5 divide-x divide-slate-700/50">
+        <div className="grid grid-cols-6 divide-x divide-slate-700/50">
           {data.infraHealth.nodes.map((node: InfraNode) => (
             <div key={node.id} className="p-4 hover:bg-slate-800/30 transition-colors">
               <div className="flex items-center gap-2 mb-2">
