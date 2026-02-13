@@ -281,18 +281,18 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
                   </div>
                   <p className="text-[10px] text-slate-500">{item.detail}</p>
                 </div>
-                <div className="w-10 h-10 relative">
+                <div className="w-14 h-14 relative flex-shrink-0">
                   <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
-                    <circle cx="18" cy="18" r="15" fill="none" stroke="#334155" strokeWidth="3" />
+                    <circle cx="18" cy="18" r="15" fill="none" stroke="#334155" strokeWidth="2.5" />
                     <circle
                       cx="18" cy="18" r="15" fill="none"
                       stroke={item.color}
-                      strokeWidth="3"
+                      strokeWidth="2.5"
                       strokeDasharray={`${(item.operational / item.total) * 94.2} 94.2`}
                       strokeLinecap="round"
                     />
                   </svg>
-                  <span className="absolute inset-0 flex items-center justify-center text-[8px] font-bold text-slate-300">
+                  <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-slate-300">
                     {Math.round((item.operational / item.total) * 100)}%
                   </span>
                 </div>
