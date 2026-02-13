@@ -210,7 +210,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
                 <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider truncate">{sub.name}</span>
               </div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-slate-500 group-hover:text-slate-400 transition-colors">{subsystemIcon(sub.id)}</span>
+                <span style={{ color: statusColor(sub.status) }} className="transition-colors">{subsystemIcon(sub.id)}</span>
                 <span className="text-xl font-bold text-slate-100">{sub.metric}</span>
                 <span className="text-[10px] text-slate-500">{sub.metricUnit}</span>
               </div>
