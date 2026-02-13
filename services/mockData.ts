@@ -1,5 +1,5 @@
 
-import { HealthStatus, PortData, ServiceCategory, KpiMetric, Alert, AgvStatus, QuayCraneMetric, YardCraneMetric, TosHealth, TosSubsystem } from '../types';
+import { HealthStatus, PortData, ServiceCategory, KpiMetric, Alert, AgvStatus, QuayCraneMetric, YardCraneMetric, TosHealth, TosSubsystem, ContainerFlow } from '../types';
 
 const generateKpis = (categoryName: string): KpiMetric[] => {
   const kpis: KpiMetric[] = [];
@@ -171,6 +171,35 @@ export const fetchPortData = (): PortData => {
     subsystems: tosSubsystems,
   };
 
+  // Container Flow — PSA transshipment is ~85% of volume
+  const dailyTeu = 108000 + Math.floor(Math.random() * 12000); // ~120k TEU/day at full capacity
+  const transshipPct = 0.82 + Math.random() * 0.06; // 82-88%
+  const transshipment = Math.floor(dailyTeu * transshipPct);
+  const remaining = dailyTeu - transshipment;
+  const importTeu = Math.floor(remaining * (0.45 + Math.random() * 0.1));
+  const exportTeu = remaining - importTeu;
+
+  const now = new Date();
+  const hourlyThroughput = Array.from({ length: 8 }, (_, i) => {
+    const h = new Date(now.getTime() - (7 - i) * 3600000);
+    return {
+      time: h.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      actual: Math.floor(4200 + Math.random() * 1600),
+      target: 5000,
+    };
+  });
+
+  const containerFlow: ContainerFlow = {
+    dailyTeu,
+    dailyTarget: 120000,
+    import: importTeu,
+    export: exportTeu,
+    transshipment,
+    avgDwellTime: +(2.8 + Math.random() * 1.4).toFixed(1),
+    dwellTimeTarget: 3.5,
+    hourlyThroughput,
+  };
+
   return {
     overallHealth,
     categories,
@@ -181,5 +210,6 @@ export const fetchPortData = (): PortData => {
     quayCranes,
     yardCranes,
     tosHealth,
+    containerFlow,
   };
 };

@@ -73,6 +73,17 @@ export interface TosHealth {
   subsystems: TosSubsystem[];
 }
 
+export interface ContainerFlow {
+  dailyTeu: number;
+  dailyTarget: number;
+  import: number;
+  export: number;
+  transshipment: number;
+  avgDwellTime: number;       // hours
+  dwellTimeTarget: number;    // hours
+  hourlyThroughput: { time: string; actual: number; target: number }[];
+}
+
 export interface PortData {
   overallHealth: number;
   categories: ServiceCategory[];
@@ -83,4 +94,5 @@ export interface PortData {
   quayCranes: QuayCraneMetric[];
   yardCranes: YardCraneMetric[];
   tosHealth: TosHealth;
+  containerFlow: ContainerFlow;
 }

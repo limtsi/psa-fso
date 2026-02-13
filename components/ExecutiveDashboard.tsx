@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { PortData, HealthStatus, TosSubsystem } from '../types';
-import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
+import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine, Legend } from 'recharts';
 import { KpiCard } from './KpiCard';
 import { Icons, COLORS } from '../constants';
 
@@ -77,50 +77,88 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
         </div>
       </div>
 
-      {/* Financial & Operational High-level Stats */}
-      <div className="col-span-12 lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="glass-panel p-6 rounded-xl flex items-center gap-6">
-          <div className="p-4 bg-red-500/10 rounded-full text-red-500">
-            <Icons.Activity />
-          </div>
-          <div>
-            <p className="text-slate-400 text-sm">Revenue Impact Risk</p>
-            <p className="text-3xl font-bold text-red-400">${data.revenueImpact.toLocaleString()}</p>
+      {/* Container Flow & Operational Stats */}
+      <div className="col-span-12 lg:col-span-8 grid grid-cols-4 gap-4">
+        {/* Row 1: Four stat cards */}
+        <div className="glass-panel p-4 rounded-xl">
+          <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">Daily TEU</p>
+          <p className="text-2xl font-bold text-white">{data.containerFlow.dailyTeu.toLocaleString()}</p>
+          <div className="mt-1 flex items-center gap-1">
+            <div className="flex-1 h-1.5 bg-slate-700 rounded-full overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all"
+                style={{
+                  width: `${Math.min(100, (data.containerFlow.dailyTeu / data.containerFlow.dailyTarget) * 100)}%`,
+                  backgroundColor: data.containerFlow.dailyTeu >= data.containerFlow.dailyTarget * 0.9 ? COLORS.STABLE : COLORS.WARNING,
+                }}
+              />
+            </div>
+            <span className="text-[9px] text-slate-500">{Math.round((data.containerFlow.dailyTeu / data.containerFlow.dailyTarget) * 100)}%</span>
           </div>
         </div>
-        <div className="glass-panel p-6 rounded-xl flex items-center gap-6">
-          <div className="p-4 bg-blue-500/10 rounded-full text-blue-500">
-            <Icons.Ship />
-          </div>
-          <div>
-            <p className="text-slate-400 text-sm">Vessels in Queue</p>
-            <p className="text-3xl font-bold text-blue-400">{data.vesselQueue}</p>
-          </div>
+
+        <div className="glass-panel p-4 rounded-xl">
+          <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">Transshipment</p>
+          <p className="text-2xl font-bold text-cyan-400">{Math.round((data.containerFlow.transshipment / data.containerFlow.dailyTeu) * 100)}%</p>
+          <p className="text-[10px] text-slate-500 mt-1">{data.containerFlow.transshipment.toLocaleString()} TEU</p>
         </div>
-        
-        {/* Trend Chart */}
-        <div className="col-span-1 md:col-span-2 glass-panel p-6 rounded-xl h-64">
-           <h3 className="text-sm font-semibold text-slate-400 mb-4 uppercase">Throughput vs Target (last 6 hrs)</h3>
-           <ResponsiveContainer width="100%" height="100%">
-             <BarChart data={[
-               {time: '12:00', actual: 45, target: 50},
-               {time: '13:00', actual: 48, target: 50},
-               {time: '14:00', actual: 52, target: 50},
-               {time: '15:00', actual: 38, target: 50},
-               {time: '16:00', actual: 42, target: 50},
-               {time: '17:00', actual: 46, target: 50},
-             ]}>
-               <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-               <XAxis dataKey="time" stroke="#94a3b8" fontSize={10} />
-               <YAxis stroke="#94a3b8" fontSize={10} />
-               <Tooltip 
-                 contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155' }}
-                 itemStyle={{ color: '#e2e8f0' }}
-               />
-               <Bar dataKey="actual" fill={COLORS.STABLE} radius={[4, 4, 0, 0]} />
-               <Bar dataKey="target" fill="#334155" radius={[4, 4, 0, 0]} />
-             </BarChart>
-           </ResponsiveContainer>
+
+        <div className="glass-panel p-4 rounded-xl">
+          <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">Avg Dwell Time</p>
+          <p className="text-2xl font-bold" style={{ color: data.containerFlow.avgDwellTime <= data.containerFlow.dwellTimeTarget ? COLORS.STABLE : COLORS.WARNING }}>
+            {data.containerFlow.avgDwellTime}h
+          </p>
+          <p className="text-[10px] text-slate-500 mt-1">Target: {data.containerFlow.dwellTimeTarget}h</p>
+        </div>
+
+        <div className="glass-panel p-4 rounded-xl">
+          <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">Revenue Risk</p>
+          <p className="text-2xl font-bold text-red-400">${Math.round(data.revenueImpact / 1000)}k</p>
+          <p className="text-[10px] text-slate-500 mt-1">{data.vesselQueue} vessels queued</p>
+        </div>
+
+        {/* Row 2: Import/Export/Transshipment split + Hourly throughput chart */}
+        <div className="glass-panel p-4 rounded-xl flex flex-col justify-center">
+          <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-3">Container Split</p>
+          {[
+            { label: 'Transshipment', value: data.containerFlow.transshipment, color: '#06b6d4' },
+            { label: 'Import', value: data.containerFlow.import, color: '#3b82f6' },
+            { label: 'Export', value: data.containerFlow.export, color: '#8b5cf6' },
+          ].map(item => (
+            <div key={item.label} className="mb-2 last:mb-0">
+              <div className="flex justify-between text-[10px] mb-0.5">
+                <span className="text-slate-400">{item.label}</span>
+                <span className="text-slate-300 font-mono">{item.value.toLocaleString()}</span>
+              </div>
+              <div className="h-1.5 bg-slate-700 rounded-full overflow-hidden">
+                <div
+                  className="h-full rounded-full"
+                  style={{
+                    width: `${(item.value / data.containerFlow.dailyTeu) * 100}%`,
+                    backgroundColor: item.color,
+                  }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Hourly Throughput Chart (dynamic) */}
+        <div className="col-span-3 glass-panel p-4 rounded-xl" style={{ minHeight: '160px' }}>
+          <h3 className="text-[10px] font-semibold text-slate-500 mb-2 uppercase tracking-wider">Hourly TEU Throughput</h3>
+          <ResponsiveContainer width="100%" height={120}>
+            <BarChart data={data.containerFlow.hourlyThroughput} barCategoryGap="20%">
+              <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+              <XAxis dataKey="time" stroke="#94a3b8" fontSize={9} tickLine={false} />
+              <YAxis stroke="#94a3b8" fontSize={9} tickLine={false} axisLine={false} />
+              <Tooltip
+                contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155', fontSize: '11px' }}
+                itemStyle={{ color: '#e2e8f0' }}
+              />
+              <ReferenceLine y={5000} stroke={COLORS.WARNING} strokeDasharray="4 4" strokeWidth={1} label={{ value: 'Target', position: 'right', fill: '#f59e0b', fontSize: 9 }} />
+              <Bar dataKey="actual" fill="#06b6d4" radius={[3, 3, 0, 0]} name="Actual TEU" />
+            </BarChart>
+          </ResponsiveContainer>
         </div>
       </div>
 
