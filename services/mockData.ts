@@ -1,5 +1,5 @@
 
-import { HealthStatus, PortData, ServiceCategory, KpiMetric, Alert, AgvStatus, QuayCraneMetric, YardCraneMetric, TosHealth, TosSubsystem, ContainerFlow } from '../types';
+import { HealthStatus, PortData, ServiceCategory, KpiMetric, Alert, AgvStatus, QuayCraneMetric, YardCraneMetric, TosHealth, TosSubsystem, ContainerFlow, InfraHealth, InfraNode } from '../types';
 
 const generateKpis = (categoryName: string): KpiMetric[] => {
   const kpis: KpiMetric[] = [];
@@ -200,6 +200,57 @@ export const fetchPortData = (): PortData => {
     hourlyThroughput,
   };
 
+  // Digital Infrastructure Health — Cisco / 5G / EDA / Edge / SCADA
+  const infraNodes: InfraNode[] = [
+    {
+      id: 'infra-5g',
+      name: '5G Network',
+      status: Math.random() > 0.06 ? HealthStatus.STABLE : HealthStatus.WARNING,
+      metric: +(6 + Math.random() * 6).toFixed(1),
+      metricUnit: 'ms latency',
+      detail: `${(99.7 + Math.random() * 0.3).toFixed(2)}% uptime`,
+    },
+    {
+      id: 'infra-eda',
+      name: 'Event Broker',
+      status: Math.random() > 0.04 ? HealthStatus.STABLE : HealthStatus.WARNING,
+      metric: Math.floor(800 + Math.random() * 400),
+      metricUnit: 'queue depth',
+      detail: `${(0.5 + Math.random() * 1.5).toFixed(1)}ms avg propagation`,
+    },
+    {
+      id: 'infra-edge',
+      name: 'Edge Compute',
+      status: Math.random() > 0.08 ? HealthStatus.STABLE : HealthStatus.WARNING,
+      metric: +(42 + Math.random() * 30).toFixed(0),
+      metricUnit: '% CPU',
+      detail: `${(55 + Math.random() * 25).toFixed(0)}% memory`,
+    },
+    {
+      id: 'infra-scada',
+      name: 'SCADA / PLC',
+      status: Math.random() > 0.05 ? HealthStatus.STABLE : HealthStatus.CRITICAL,
+      metric: 248 + Math.floor(Math.random() * 8),
+      metricUnit: 'controllers',
+      detail: `${(99.8 + Math.random() * 0.2).toFixed(2)}% connected`,
+    },
+    {
+      id: 'infra-dc',
+      name: 'Data Centre',
+      status: Math.random() > 0.03 ? HealthStatus.STABLE : HealthStatus.WARNING,
+      metric: +(99.95 + Math.random() * 0.05).toFixed(3),
+      metricUnit: '% uptime',
+      detail: `${(22 + Math.random() * 4).toFixed(1)}°C avg temp`,
+    },
+  ];
+
+  const infraCritical = infraNodes.some(n => n.status === HealthStatus.CRITICAL);
+  const infraWarn = infraNodes.some(n => n.status === HealthStatus.WARNING);
+  const infraHealth: InfraHealth = {
+    overallStatus: infraCritical ? HealthStatus.CRITICAL : infraWarn ? HealthStatus.WARNING : HealthStatus.STABLE,
+    nodes: infraNodes,
+  };
+
   return {
     overallHealth,
     categories,
@@ -211,5 +262,6 @@ export const fetchPortData = (): PortData => {
     yardCranes,
     tosHealth,
     containerFlow,
+    infraHealth,
   };
 };

@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { PortData, HealthStatus, TosSubsystem } from '../types';
+import { PortData, HealthStatus, TosSubsystem, InfraNode } from '../types';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine, Legend } from 'recharts';
 import { KpiCard } from './KpiCard';
 import { Icons, COLORS } from '../constants';
@@ -301,6 +301,52 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
           </div>
         );
       })()}
+
+      {/* Digital Infrastructure Health */}
+      <div className="col-span-12 glass-panel rounded-xl">
+        <div className="bg-slate-800/50 px-4 py-3 border-b border-slate-700 flex justify-between items-center">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-violet-500/10 text-violet-400 rounded-lg">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+            </div>
+            <div>
+              <h3 className="font-semibold text-slate-200 text-sm">Digital Infrastructure</h3>
+              <p className="text-[10px] text-slate-500 uppercase tracking-wider">Cisco Network &bull; 5G &bull; Edge Compute &bull; SCADA/PLC</p>
+            </div>
+          </div>
+          <span
+            className="text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border"
+            style={{
+              color: statusColor(data.infraHealth.overallStatus),
+              borderColor: statusColor(data.infraHealth.overallStatus) + '40',
+              backgroundColor: statusColor(data.infraHealth.overallStatus) + '15',
+            }}
+          >
+            {statusLabel(data.infraHealth.overallStatus)}
+          </span>
+        </div>
+        <div className="grid grid-cols-5 divide-x divide-slate-700/50">
+          {data.infraHealth.nodes.map((node: InfraNode) => (
+            <div key={node.id} className="p-4 hover:bg-slate-800/30 transition-colors">
+              <div className="flex items-center gap-2 mb-2">
+                <div
+                  className="w-2 h-2 rounded-full flex-shrink-0"
+                  style={{
+                    backgroundColor: statusColor(node.status),
+                    boxShadow: `0 0 8px ${statusColor(node.status)}80`,
+                  }}
+                />
+                <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{node.name}</span>
+              </div>
+              <div className="flex items-baseline gap-1.5 mb-0.5">
+                <span className="text-lg font-bold text-slate-100">{node.metric}</span>
+                <span className="text-[9px] text-slate-500">{node.metricUnit}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">{node.detail}</p>
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* Critical KPIs Grid */}
       <div className="col-span-12">

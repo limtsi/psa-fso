@@ -73,6 +73,20 @@ export interface TosHealth {
   subsystems: TosSubsystem[];
 }
 
+export interface InfraNode {
+  id: string;
+  name: string;
+  status: HealthStatus;
+  metric: number;
+  metricUnit: string;
+  detail: string;
+}
+
+export interface InfraHealth {
+  overallStatus: HealthStatus;
+  nodes: InfraNode[];
+}
+
 export interface ContainerFlow {
   dailyTeu: number;
   dailyTarget: number;
@@ -95,4 +109,5 @@ export interface PortData {
   yardCranes: YardCraneMetric[];
   tosHealth: TosHealth;
   containerFlow: ContainerFlow;
+  infraHealth: InfraHealth;
 }
