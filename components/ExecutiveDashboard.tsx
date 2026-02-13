@@ -1,9 +1,41 @@
 
 import React from 'react';
-import { PortData, HealthStatus } from '../types';
+import { PortData, HealthStatus, TosSubsystem } from '../types';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { KpiCard } from './KpiCard';
 import { Icons, COLORS } from '../constants';
+
+const statusColor = (s: HealthStatus) =>
+  s === HealthStatus.CRITICAL ? COLORS.CRITICAL
+  : s === HealthStatus.WARNING ? COLORS.WARNING
+  : s === HealthStatus.STABLE ? COLORS.STABLE
+  : COLORS.UNKNOWN;
+
+const statusLabel = (s: HealthStatus) =>
+  s === HealthStatus.CRITICAL ? 'CRITICAL'
+  : s === HealthStatus.WARNING ? 'DEGRADED'
+  : 'OPERATIONAL';
+
+const subsystemIcon = (id: string) => {
+  switch (id) {
+    case 'tos-vp': return (
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.26 1.5 4.8 1.62 6"/><path d="M12 10V2"/></svg>
+    );
+    case 'tos-ym': return (
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+    );
+    case 'tos-ecs': return (
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20M2 5h6l4 4 4-4h6"/><circle cx="12" cy="12" r="2"/></svg>
+    );
+    case 'tos-gate': return (
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+    );
+    case 'tos-eda': return (
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    );
+    default: return null;
+  }
+};
 
 interface ExecutiveDashboardProps {
   data: PortData;
@@ -92,6 +124,64 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
         </div>
       </div>
 
+      {/* TOS Health Panel */}
+      <div className="col-span-12 glass-panel rounded-xl">
+        <div className="bg-slate-800/50 p-4 border-b border-slate-700 flex justify-between items-center">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-cyan-500/10 text-cyan-400 rounded-lg">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+            </div>
+            <div>
+              <h3 className="font-semibold text-slate-200 text-sm">Terminal Operating System (GTOS)</h3>
+              <p className="text-[10px] text-slate-500 uppercase tracking-wider">Core orchestration platform — Event-Driven Architecture</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="text-right">
+              <p className="text-[10px] text-slate-500 uppercase tracking-wider">Uptime</p>
+              <p className="text-sm font-mono font-bold text-slate-200">{data.tosHealth.uptime}%</p>
+            </div>
+            <div className="text-right">
+              <p className="text-[10px] text-slate-500 uppercase tracking-wider">Events / sec</p>
+              <p className="text-sm font-mono font-bold text-slate-200">{Number(data.tosHealth.eventsPerSec).toLocaleString()}</p>
+            </div>
+            <span
+              className="text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border"
+              style={{
+                color: statusColor(data.tosHealth.overallStatus),
+                borderColor: statusColor(data.tosHealth.overallStatus) + '40',
+                backgroundColor: statusColor(data.tosHealth.overallStatus) + '15',
+              }}
+            >
+              {statusLabel(data.tosHealth.overallStatus)}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-5 divide-x divide-slate-700/50">
+          {data.tosHealth.subsystems.map((sub: TosSubsystem) => (
+            <div key={sub.id} className="p-4 hover:bg-slate-800/30 transition-colors group">
+              <div className="flex items-center gap-2 mb-3">
+                <div
+                  className="w-2 h-2 rounded-full flex-shrink-0"
+                  style={{
+                    backgroundColor: statusColor(sub.status),
+                    boxShadow: `0 0 8px ${statusColor(sub.status)}80`,
+                  }}
+                />
+                <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider truncate">{sub.name}</span>
+              </div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-slate-500 group-hover:text-slate-400 transition-colors">{subsystemIcon(sub.id)}</span>
+                <span className="text-xl font-bold text-slate-100">{sub.metric}</span>
+                <span className="text-[10px] text-slate-500">{sub.metricUnit}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">{sub.metricLabel}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Critical KPIs Grid */}
       <div className="col-span-12">
         <h3 className="text-lg font-semibold text-slate-300 mb-4 border-l-4 border-blue-500 pl-3">Top Critical Metrics</h3>
@@ -103,8 +193,8 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
       </div>
 
       {/* Top Alerts */}
-      <div className="col-span-12 glass-panel rounded-xl overflow-hidden">
-        <div className="bg-slate-800/50 p-4 border-b border-slate-700 flex justify-between items-center">
+      <div className="col-span-12 glass-panel rounded-xl">
+        <div className="bg-slate-800/50 p-4 border-b border-slate-700 flex justify-between items-center rounded-t-xl">
             <h3 className="font-semibold text-slate-300">Active High-Severity Alerts</h3>
             <span className="text-xs bg-red-500/20 text-red-400 px-2 py-1 rounded border border-red-500/30">Total: {data.activeAlerts.length}</span>
         </div>

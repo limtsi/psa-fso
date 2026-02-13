@@ -57,6 +57,22 @@ export interface Alert {
   status: 'active' | 'acknowledged';
 }
 
+export interface TosSubsystem {
+  id: string;
+  name: string;
+  status: HealthStatus;
+  metric: number;
+  metricLabel: string;
+  metricUnit: string;
+}
+
+export interface TosHealth {
+  overallStatus: HealthStatus;
+  uptime: number;
+  eventsPerSec: number;
+  subsystems: TosSubsystem[];
+}
+
 export interface PortData {
   overallHealth: number;
   categories: ServiceCategory[];
@@ -66,4 +82,5 @@ export interface PortData {
   agvFleet: AgvStatus;
   quayCranes: QuayCraneMetric[];
   yardCranes: YardCraneMetric[];
+  tosHealth: TosHealth;
 }

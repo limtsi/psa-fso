@@ -1,5 +1,5 @@
 
-import { HealthStatus, PortData, ServiceCategory, KpiMetric, Alert, AgvStatus, QuayCraneMetric, YardCraneMetric } from '../types';
+import { HealthStatus, PortData, ServiceCategory, KpiMetric, Alert, AgvStatus, QuayCraneMetric, YardCraneMetric, TosHealth, TosSubsystem } from '../types';
 
 const generateKpis = (categoryName: string): KpiMetric[] => {
   const kpis: KpiMetric[] = [];
@@ -113,6 +113,64 @@ export const fetchPortData = (): PortData => {
     }
   }
 
+  // TOS (GTOS) Health — subsystem simulation
+  const tosSubsystems: TosSubsystem[] = [
+    {
+      id: 'tos-vp',
+      name: 'Vessel Planning',
+      status: Math.random() > 0.08 ? HealthStatus.STABLE : HealthStatus.WARNING,
+      metric: 6 + Math.floor(Math.random() * 3),
+      metricLabel: 'Berths Allocated',
+      metricUnit: '/ 8',
+    },
+    {
+      id: 'tos-ym',
+      name: 'Yard Management',
+      status: Math.random() > 0.1 ? HealthStatus.STABLE : HealthStatus.WARNING,
+      metric: +(62 + Math.random() * 18).toFixed(1),
+      metricLabel: 'Yard Utilization',
+      metricUnit: '%',
+    },
+    {
+      id: 'tos-ecs',
+      name: 'Equipment Control',
+      status: Math.random() > 0.05 ? HealthStatus.STABLE : HealthStatus.CRITICAL,
+      metric: +(96 + Math.random() * 4).toFixed(1),
+      metricLabel: 'Dispatch Success',
+      metricUnit: '%',
+    },
+    {
+      id: 'tos-gate',
+      name: 'Gate Operations',
+      status: Math.random() > 0.12 ? HealthStatus.STABLE : HealthStatus.WARNING,
+      metric: 38 + Math.floor(Math.random() * 14),
+      metricLabel: 'Trucks / Hr',
+      metricUnit: '',
+    },
+    {
+      id: 'tos-eda',
+      name: 'Event Broker (EDA)',
+      status: Math.random() > 0.03 ? HealthStatus.STABLE : HealthStatus.CRITICAL,
+      metric: +(12000 + Math.random() * 6000).toFixed(0),
+      metricLabel: 'Events / sec',
+      metricUnit: '',
+    },
+  ];
+
+  const tosStableCount = tosSubsystems.filter(s => s.status === HealthStatus.STABLE).length;
+  const tosOverall = tosStableCount === tosSubsystems.length
+    ? HealthStatus.STABLE
+    : tosSubsystems.some(s => s.status === HealthStatus.CRITICAL)
+      ? HealthStatus.CRITICAL
+      : HealthStatus.WARNING;
+
+  const tosHealth: TosHealth = {
+    overallStatus: tosOverall,
+    uptime: +(99.5 + Math.random() * 0.5).toFixed(3),
+    eventsPerSec: +tosSubsystems.find(s => s.id === 'tos-eda')!.metric,
+    subsystems: tosSubsystems,
+  };
+
   return {
     overallHealth,
     categories,
@@ -121,6 +179,7 @@ export const fetchPortData = (): PortData => {
     revenueImpact: 125000 + Math.random() * 50000,
     agvFleet,
     quayCranes,
-    yardCranes
+    yardCranes,
+    tosHealth,
   };
 };
