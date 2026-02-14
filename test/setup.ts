@@ -10,20 +10,34 @@ afterEach(() => {
   cleanup();
 });
 
-// Mock localStorage
+// Mock localStorage with actual storage
+const localStorageData: Record<string, string> = {};
 const localStorageMock = {
-  getItem: (key: string) => null as string | null,
-  setItem: (key: string, value: string) => {},
-  removeItem: (key: string) => {},
-  clear: () => {},
+  getItem: (key: string) => localStorageData[key] || null,
+  setItem: (key: string, value: string) => {
+    localStorageData[key] = value;
+  },
+  removeItem: (key: string) => {
+    delete localStorageData[key];
+  },
+  clear: () => {
+    Object.keys(localStorageData).forEach(key => delete localStorageData[key]);
+  },
 };
 global.localStorage = localStorageMock as Storage;
 
-// Mock sessionStorage
+// Mock sessionStorage with actual storage
+const sessionStorageData: Record<string, string> = {};
 const sessionStorageMock = {
-  getItem: (key: string) => null as string | null,
-  setItem: (key: string, value: string) => {},
-  removeItem: (key: string) => {},
-  clear: () => {},
+  getItem: (key: string) => sessionStorageData[key] || null,
+  setItem: (key: string, value: string) => {
+    sessionStorageData[key] = value;
+  },
+  removeItem: (key: string) => {
+    delete sessionStorageData[key];
+  },
+  clear: () => {
+    Object.keys(sessionStorageData).forEach(key => delete sessionStorageData[key]);
+  },
 };
 global.sessionStorage = sessionStorageMock as Storage;

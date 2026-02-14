@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { PortData } from './types';
+import { PortData, AlertSeverity } from './types';
 import { fetchPortData } from './services/mockData';
 import { getAIBriefing } from './ollamaService';
 import { ExecutiveDashboard } from './components/ExecutiveDashboard';
@@ -12,6 +12,53 @@ const App: React.FC = () => {
   const [aiBriefing, setAiBriefing] = useState<string>("Initializing intelligence...");
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  // Alert State Management
+  const [acknowledgedAlerts, setAcknowledgedAlerts] = useState<Set<string>>(new Set());
+  const [dismissedWarnings, setDismissedWarnings] = useState<Set<string>>(new Set());
+  const [alertSoundEnabled, setAlertSoundEnabled] = useState(true);
+
+  // Alert Handlers
+  const handleAcknowledge = useCallback((alertId: string) => {
+    setData(prev => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        activeAlerts: prev.activeAlerts.map(alert =>
+          alert.id === alertId
+            ? {
+                ...alert,
+                status: 'acknowledged' as const,
+                acknowledgedAt: new Date(),
+                acknowledgedBy: 'Operator', // TODO: Get from auth context
+              }
+            : alert
+        )
+      };
+    });
+    setAcknowledgedAlerts(prev => new Set(prev).add(alertId));
+  }, []);
+
+  const handleDismissWarning = useCallback((alertId: string) => {
+    setDismissedWarnings(prev => new Set(prev).add(alertId));
+    
+    // Warning will reappear after 5 minutes if still active
+    setTimeout(() => {
+      setDismissedWarnings(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(alertId);
+        return newSet;
+      });
+    }, 5 * 60 * 1000); // 5 minutes
+  }, []);
+
+  const toggleAlertSound = useCallback(() => {
+    setAlertSoundEnabled(prev => {
+      const newValue = !prev;
+      localStorage.setItem('alertSoundEnabled', String(newValue));
+      return newValue;
+    });
+  }, []);
 
   const refreshData = useCallback(async () => {
     setIsRefreshing(true);
@@ -30,11 +77,50 @@ const App: React.FC = () => {
     setTimeout(() => setIsRefreshing(false), 500);
   }, []);
 
+  // Load alert sound preference from localStorage
+  useEffect(() => {
+    const saved = localStorage.getItem('alertSoundEnabled');
+    if (saved !== null) {
+      setAlertSoundEnabled(saved === 'true');
+    }
+  }, []);
+
+  // Persist acknowledged alerts to sessionStorage
+  useEffect(() => {
+    sessionStorage.setItem('acknowledgedAlerts', JSON.stringify([...acknowledgedAlerts]));
+  }, [acknowledgedAlerts]);
+
+  // Load acknowledged alerts from sessionStorage
+  useEffect(() => {
+    const saved = sessionStorage.getItem('acknowledgedAlerts');
+    if (saved) {
+      try {
+        const alertIds = JSON.parse(saved);
+        setAcknowledgedAlerts(new Set(alertIds));
+      } catch (err) {
+        console.warn('Failed to load acknowledged alerts', err);
+      }
+    }
+  }, []);
+
   useEffect(() => {
     refreshData();
     const interval = setInterval(refreshData, 30000); // Refresh every 30s
     return () => clearInterval(interval);
   }, [refreshData]);
+
+  // Computed alert lists (filter by severity and acknowledgment status)
+  const criticalAlerts = data?.activeAlerts.filter(
+    a => a.severity === AlertSeverity.CRITICAL && !acknowledgedAlerts.has(a.id)
+  ) || [];
+
+  const warningAlerts = data?.activeAlerts.filter(
+    a => a.severity === AlertSeverity.WARNING && !dismissedWarnings.has(a.id)
+  ) || [];
+
+  const infoAlerts = data?.activeAlerts.filter(
+    a => a.severity === AlertSeverity.INFO
+  ) || [];
 
   if (!data) return <div className="h-screen w-full flex items-center justify-center text-blue-500 font-bold text-xl animate-pulse">PSA PORT COMMAND CENTER LOADING...</div>;
 
