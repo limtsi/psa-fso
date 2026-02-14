@@ -156,17 +156,26 @@ A horizontally animated corridor showing Automated Guided Vehicles moving betwee
 | Element | Description |
 |---------|-------------|
 | 4 lanes | 2 inbound (blue, left-to-right) + 2 outbound (amber, right-to-left) |
-| AGV count per lane | Scaled by fleet utilisation ratio (0–4 per lane) |
-| AGV labels | Each animated vehicle shows its ID (e.g., AGV-001) |
+| AGV count | 2–6 concurrent AGVs scaled by fleet utilisation (`Math.max(2, Math.min(6, round(utilisation × 8)))`) |
+| AGV labels | Each vehicle shows its ID (e.g., AGV-001) |
 | Lane labels | IN-1, IN-2, OUT-1, OUT-2 |
 | Direction labels | "INBOUND →" and "← OUTBOUND" |
 | Corridor header | "ENTRANCE (Block 1) ← AGV TRANSPORT CORRIDOR → (Block 4)" |
 | Divider | Dashed line separating inbound and outbound lanes |
 | 5G indicator | Signal-strength bars with hover latency tooltip |
 
-**AGV animation:** Vehicles animate continuously using CSS keyframes (`driveIn` for inbound left-to-right, `driveOut` for outbound right-to-left). Speed and start delay are randomised per AGV.
+**AGV animation — state machine:** Each AGV (`AGVUnit` component) runs an independent React state-machine mission cycle:
 
-**AGV density logic:** The number of AGVs per lane is derived from `data.agvFleet.inMission / data.agvFleet.total`, scaled to a maximum of 4 per lane with slight random variation.
+| Phase | Behaviour |
+|-------|-----------|
+| **INBOUND** | AGV enters from entrance (left edge) on a blue lane and travels to a randomly assigned destination block (1–4). Travel time is proportional to distance. |
+| **DWELL** | AGV pauses at the destination block for 1.2–3.6 s. A ⬆ bounce icon appears above the vehicle to indicate container load/unload activity. |
+| **OUTBOUND** | AGV switches to the amber return lane (smooth `top` CSS transition) and travels back to the entrance. |
+| **IDLE** | AGV sits off-screen for 0.5–2 s, then starts a new mission to a fresh random block. |
+
+Each AGV is staggered by 900 ms (`initialDelay = i × 900`) so vehicles do not move in lockstep. CSS `left: X%` transitions with `will-change` provide smooth, GPU-accelerated movement. Block target positions: Block 1 ≈ 22%, Block 2 ≈ 42%, Block 3 ≈ 62%, Block 4 ≈ 82% of corridor width.
+
+**AGV density logic:** `agvMissionCount = Math.max(2, Math.min(6, Math.round(utilisation × 8)))`. At 100% utilisation: 6 AGVs; at 50%: 4; at 0%: 2 (minimum for visual continuity). Two alternating lane-pair configurations prevent all AGVs from stacking on the same lane.
 
 **AGV alert banner:** When any active alert has a `relatedEquipment` ID starting with `AGV-`, a `⚠ AGV ALERT` banner appears across the corridor with a pulsing red border overlay. This flags fleet-wide AGV issues directly on the glass table without requiring the operator to open the alert drawer.
 
@@ -415,7 +424,7 @@ Consistent with the Executive Dashboard, a three-level colour system is used thr
 - All data refreshes every **30 seconds** via the parent `App.tsx` interval timer
 - The same `PortData` object feeds both Executive and Operations views
 - Per-finger filtering happens at render time using the selected finger number
-- AGV corridor animations run continuously via CSS keyframes (independent of data refresh)
+- AGV corridor state machines are initialised once per component mount and run independently of data refresh; the AGV count recalculates on each 30 s data refresh based on the new utilisation ratio
 - The shift context timer updates on each render cycle from the system clock
 
 ---
@@ -462,7 +471,7 @@ The dashboard models PSA's Tuas Port Phase 1:
 | Frontend | React 18 + TypeScript | Application framework |
 | Styling | Tailwind CSS | Dark theme, glass-morphism effects |
 | Charts | Recharts | Donut rings (fleet strip) |
-| Animations | CSS Keyframes | AGV corridor movement |
+| Animations | React state machine (useState + useEffect + CSS transitions) | AGV corridor mission cycles |
 | AI Briefing | Ollama (qwen3:8b, local) | Operational intelligence insights |
 | Build | Vite | Development server and production builds |
 
