@@ -352,6 +352,48 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                   </div>
                 );
             })()}
+
+            {/* Digital Infrastructure Health Strip */}
+            <div className="glass-panel rounded-xl p-3">
+                <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                        <div className="p-1 bg-violet-500/10 text-violet-400 rounded">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                        </div>
+                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Digital Infrastructure</span>
+                    </div>
+                    <span
+                        className="text-[7px] font-bold uppercase px-1.5 py-0.5 rounded-full border"
+                        style={{
+                            color: data.infraHealth.overallStatus === HealthStatus.CRITICAL ? '#ef4444' : data.infraHealth.overallStatus === HealthStatus.WARNING ? '#f59e0b' : '#22c55e',
+                            borderColor: (data.infraHealth.overallStatus === HealthStatus.CRITICAL ? '#ef4444' : data.infraHealth.overallStatus === HealthStatus.WARNING ? '#f59e0b' : '#22c55e') + '40',
+                            backgroundColor: (data.infraHealth.overallStatus === HealthStatus.CRITICAL ? '#ef4444' : data.infraHealth.overallStatus === HealthStatus.WARNING ? '#f59e0b' : '#22c55e') + '15',
+                        }}
+                    >
+                        {data.infraHealth.overallStatus === HealthStatus.CRITICAL ? 'CRITICAL' : data.infraHealth.overallStatus === HealthStatus.WARNING ? 'DEGRADED' : 'OK'}
+                    </span>
+                </div>
+                <div className="grid grid-cols-6 gap-2">
+                    {data.infraHealth.nodes.map(node => {
+                        const color = node.status === HealthStatus.CRITICAL ? '#ef4444' : node.status === HealthStatus.WARNING ? '#f59e0b' : '#22c55e';
+                        return (
+                            <div key={node.id} className="flex flex-col items-center gap-1 p-1.5 rounded-lg bg-slate-900/40 group relative">
+                                <div
+                                    className="w-1.5 h-1.5 rounded-full"
+                                    style={{ backgroundColor: color, boxShadow: `0 0 6px ${color}80` }}
+                                />
+                                <span className="text-[7px] text-slate-500 font-bold uppercase text-center leading-tight">{node.name}</span>
+                                <span className="text-[8px] font-mono font-bold text-slate-300">{node.metric}</span>
+                                {/* Hover tooltip */}
+                                <div className="absolute -top-10 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-800 border border-slate-700 px-2 py-1 rounded z-30 pointer-events-none whitespace-nowrap">
+                                    <p className="text-[7px] text-slate-300">{node.metric} {node.metricUnit}</p>
+                                    <p className="text-[7px] text-slate-500">{node.detail}</p>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
         </div>
 
         {/* Sidebar Diagnostics */}
