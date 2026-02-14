@@ -26,7 +26,7 @@ No test framework or linter is currently configured.
 ### Dual-View Dashboard
 The app has two main views toggled via `activeTab` state in `App.tsx`:
 - **Executive Dashboard** (`components/ExecutiveDashboard.tsx`) — C-level overview with health gauges, revenue impact, throughput charts, KPI grid, and alert tables
-- **Operations Command** (`components/OperationsCommand.tsx`) — Ops manager view with a terminal "Glass Table" schematic showing quay cranes, AGV corridor, yard blocks, automation status, and AI intelligence panel
+- **Operations Command** (`components/OperationsCommand.tsx`) — Ops manager view with a terminal "Glass Table" schematic showing berth occupancy, quay cranes, AGV corridor with charging stations, yard blocks (with dwell time, reefer monitoring, 5G indicators), equipment fleet strip with donut rings, digital infrastructure health, live event feed, GTOS subsystem health, and AI intelligence panel. Per-finger filtering via Tuas Finger selector.
 
 ### Data Flow
 - `App.tsx` manages all top-level state and orchestrates a 30-second refresh interval
@@ -35,7 +35,7 @@ The app has two main views toggled via `activeTab` state in `App.tsx`:
 - Data flows down as props: `App → ExecutiveDashboard | OperationsCommand`
 
 ### Key Files
-- `types.ts` — All TypeScript interfaces and enums (`PortData`, `KpiMetric`, `QuayCraneMetric`, `Alert`, `HealthStatus`, etc.)
+- `types.ts` — All TypeScript interfaces and enums (`PortData`, `KpiMetric`, `QuayCraneMetric`, `Alert`, `HealthStatus`, `BerthSlot`, `OperationalEvent`, etc.)
 - `constants.tsx` — Color constants and SVG icon components (Ship, Crane, Alert, Activity, Server)
 - `components/KpiCard.tsx` — Reusable metric card with status coloring and sparkline charts
 - `scripts/startup.sh` / `scripts/shutdown.sh` — App lifecycle scripts
@@ -62,6 +62,20 @@ The app has two main views toggled via `activeTab` state in `App.tsx`:
 ## AGV Transport Corridor
 - 4 lanes: 2 inbound (blue, L→R from entrance toward Block 4) + 2 outbound (amber, R→L back to entrance)
 - AGV count per lane scales with fleet utilization (0-4 per lane)
+- 18 charging stations (ABB 450kW fast-charge) visualized near Block 1 entrance
+
+## Berth Slots
+- `B[Finger][Position]` — e.g. `B21` = Finger 2, Berth 1
+- 4 berths per finger, mapped to yard block positions
+- Statuses: occupied (working), arriving, departing, vacant
+
+## Operations Command Section Titles
+- All section titles use consistent style: `text-[10px] font-black text-white uppercase tracking-widest`
+- Sections: Berth Occupancy, Quay Cranes, AGV Transport Corridor & Charging, Yard Storage Blocks, Equipment Fleet Summary, Digital Infrastructure
+
+## Documentation
+- `documentation/executive-overview-design.md` — Executive Dashboard design doc
+- `documentation/operations-command-design.md` — Operations Command design doc
 
 ## Conventions
 
