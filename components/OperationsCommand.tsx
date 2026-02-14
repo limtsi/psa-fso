@@ -374,24 +374,50 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                 )}
             </div>
 
-            {/* Automation Health Check */}
+            {/* TOS (GTOS) Subsystem Health */}
             <div className="glass-panel p-5 rounded-2xl">
-                <h3 className="text-xs font-black text-slate-500 mb-4 uppercase tracking-widest">Automation Control Health</h3>
-                <div className="space-y-4">
-                    {data.categories.map(cat => (
-                        <div key={cat.id} className="group">
-                            <div className="flex justify-between items-center text-xs mb-1">
-                                <span className="text-slate-400 group-hover:text-white transition-colors">{cat.name}</span>
-                                <span className={`font-mono ${cat.health > 90 ? 'text-green-500' : 'text-amber-500'}`}>{cat.health}%</span>
-                            </div>
-                            <div className="w-full bg-slate-900 h-1 rounded-full overflow-hidden">
-                                <div 
-                                    className={`h-full transition-all duration-1000 ${cat.health > 90 ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]'}`} 
-                                    style={{ width: `${cat.health}%` }} 
+                <div className="flex items-center gap-2 mb-4">
+                    <div className="p-1.5 bg-cyan-500/10 text-cyan-400 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                    </div>
+                    <div>
+                        <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">GTOS Health</h3>
+                        <p className="text-[8px] text-slate-600">Event-Driven Architecture</p>
+                    </div>
+                    <span
+                        className="ml-auto text-[8px] font-bold uppercase px-2 py-0.5 rounded-full border"
+                        style={{
+                            color: data.tosHealth.overallStatus === HealthStatus.CRITICAL ? '#ef4444' : data.tosHealth.overallStatus === HealthStatus.WARNING ? '#f59e0b' : '#22c55e',
+                            borderColor: (data.tosHealth.overallStatus === HealthStatus.CRITICAL ? '#ef4444' : data.tosHealth.overallStatus === HealthStatus.WARNING ? '#f59e0b' : '#22c55e') + '40',
+                            backgroundColor: (data.tosHealth.overallStatus === HealthStatus.CRITICAL ? '#ef4444' : data.tosHealth.overallStatus === HealthStatus.WARNING ? '#f59e0b' : '#22c55e') + '15',
+                        }}
+                    >
+                        {data.tosHealth.overallStatus === HealthStatus.CRITICAL ? 'CRITICAL' : data.tosHealth.overallStatus === HealthStatus.WARNING ? 'DEGRADED' : 'OK'}
+                    </span>
+                </div>
+                <div className="space-y-3">
+                    {data.tosHealth.subsystems.map(sub => {
+                        const color = sub.status === HealthStatus.CRITICAL ? '#ef4444' : sub.status === HealthStatus.WARNING ? '#f59e0b' : '#22c55e';
+                        return (
+                            <div key={sub.id} className="flex items-center gap-2.5 group">
+                                <div
+                                    className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                                    style={{ backgroundColor: color, boxShadow: `0 0 6px ${color}80` }}
                                 />
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex justify-between items-center text-[10px] mb-0.5">
+                                        <span className="text-slate-400 group-hover:text-white transition-colors truncate">{sub.name}</span>
+                                        <span className="font-mono font-bold text-slate-300 ml-1">{sub.metric}<span className="text-[8px] text-slate-500 ml-0.5">{sub.metricUnit}</span></span>
+                                    </div>
+                                    <p className="text-[8px] text-slate-600">{sub.metricLabel}</p>
+                                </div>
                             </div>
-                        </div>
-                    ))}
+                        );
+                    })}
+                </div>
+                <div className="mt-3 pt-3 border-t border-slate-800/50 flex justify-between text-[9px]">
+                    <span className="text-slate-500">Uptime <span className="text-slate-300 font-mono font-bold">{data.tosHealth.uptime}%</span></span>
+                    <span className="text-slate-500">Events/s <span className="text-slate-300 font-mono font-bold">{Number(data.tosHealth.eventsPerSec).toLocaleString()}</span></span>
                 </div>
             </div>
 
