@@ -129,8 +129,23 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                             {[1, 2, 3, 4].map(block => {
                                 const blockCranes = fingerQuayCranes.filter(qc => qc.id.startsWith(`STS-${fingerNum}${block}`));
                                 const blockVessel = blockCranes[0]?.vesselName;
+                                const sigStrength = 3 + Math.floor(Math.random() * 2); // 3-4 bars
+                                const latency = +(3 + Math.random() * 5).toFixed(1);
+                                const sigColor = sigStrength >= 4 ? '#22c55e' : '#f59e0b';
                                 return (
-                                    <div key={block} className="flex flex-col items-center gap-2">
+                                    <div key={block} className="flex flex-col items-center gap-2 relative">
+                                        {/* 5G connectivity indicator */}
+                                        <div className="absolute -top-1 right-0 flex items-center gap-0.5 group/sig cursor-default">
+                                            <div className="flex items-end gap-px">
+                                                {[1,2,3,4].map(bar => (
+                                                    <div key={bar} className="w-[2px] rounded-sm" style={{ height: `${bar * 3}px`, backgroundColor: bar <= sigStrength ? sigColor : '#334155' }} />
+                                                ))}
+                                            </div>
+                                            <span className="text-[6px] font-bold" style={{ color: sigColor }}>5G</span>
+                                            <div className="absolute -top-5 right-0 opacity-0 group-hover/sig:opacity-100 transition-opacity bg-slate-800 border border-slate-700 px-1.5 py-0.5 rounded z-30 pointer-events-none whitespace-nowrap">
+                                                <span className="text-[7px] text-slate-300">{latency}ms latency</span>
+                                            </div>
+                                        </div>
                                         <div className="text-[8px] font-mono text-blue-300 mb-1 truncate w-full text-center">{blockVessel}</div>
                                         <div className="flex gap-1.5">
                                             {blockCranes.map(crane => (
@@ -180,6 +195,25 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                 <div className="absolute left-0 w-full border-t border-dashed border-slate-700" style={{ top: '57px' }} />
                                 <div className="absolute right-2 text-[7px] text-slate-700 font-mono" style={{ top: '14px' }}>INBOUND →</div>
                                 <div className="absolute right-2 text-[7px] text-slate-700 font-mono" style={{ top: '62px' }}>← OUTBOUND</div>
+                                {/* Corridor 5G indicator */}
+                                {(() => {
+                                    const corrSig = 3 + Math.floor(Math.random() * 2);
+                                    const corrLatency = +(4 + Math.random() * 4).toFixed(1);
+                                    const corrColor = corrSig >= 4 ? '#22c55e' : '#f59e0b';
+                                    return (
+                                        <div className="absolute top-0 right-20 flex items-center gap-1 group/csig cursor-default">
+                                            <div className="flex items-end gap-px">
+                                                {[1,2,3,4].map(bar => (
+                                                    <div key={bar} className="w-[2px] rounded-sm" style={{ height: `${bar * 2.5}px`, backgroundColor: bar <= corrSig ? corrColor : '#334155' }} />
+                                                ))}
+                                            </div>
+                                            <span className="text-[6px] font-bold" style={{ color: corrColor }}>5G</span>
+                                            <div className="absolute -top-5 right-0 opacity-0 group-hover/csig:opacity-100 transition-opacity bg-slate-800 border border-slate-700 px-1.5 py-0.5 rounded z-30 pointer-events-none whitespace-nowrap">
+                                                <span className="text-[7px] text-slate-300">Corridor {corrLatency}ms</span>
+                                            </div>
+                                        </div>
+                                    );
+                                })()}
 
                                 {/* Charging Station Cluster — near entrance */}
                                 <div className="absolute left-0 bottom-0 flex items-end gap-1" style={{ zIndex: 10 }}>
@@ -275,7 +309,21 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                     <div key={i} className={`glass-panel rounded-xl p-3.5 flex flex-col border-b-4 transition-colors ${bgColor}`} style={{ borderBottomColor: borderColor }}>
                                         <div className="flex justify-between items-center mb-2">
                                             <span className="text-[10px] font-black text-slate-400 uppercase tracking-tight">YARD {blockId}</span>
-                                            <div className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
+                                            <div className="flex items-center gap-1.5">
+                                                {/* Yard 5G indicator */}
+                                                {(() => {
+                                                    const ySig = 3 + Math.floor(Math.random() * 2);
+                                                    const yColor = ySig >= 4 ? '#22c55e' : '#f59e0b';
+                                                    return (
+                                                        <div className="flex items-end gap-px">
+                                                            {[1,2,3,4].map(bar => (
+                                                                <div key={bar} className="w-[1.5px] rounded-sm" style={{ height: `${bar * 2}px`, backgroundColor: bar <= ySig ? yColor : '#334155' }} />
+                                                            ))}
+                                                        </div>
+                                                    );
+                                                })()}
+                                                <div className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
+                                            </div>
                                         </div>
 
                                         {/* Density + Dwell side by side */}
