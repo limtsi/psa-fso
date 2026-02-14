@@ -71,7 +71,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                     {/* BERTH & VESSEL TIMELINE */}
                     <div className="flex flex-col gap-1 mb-1">
                       <div className="flex justify-between items-center px-2">
-                        <h4 className="text-[10px] font-black text-emerald-400 uppercase tracking-widest">Berth Occupancy &mdash; Quayside</h4>
+                        <h4 className="text-[10px] font-black text-white uppercase tracking-widest">Berth Occupancy &mdash; Quayside</h4>
                         <span className="text-[9px] text-slate-500">{data.vesselQueue} vessels at anchorage</span>
                       </div>
                       <div className="grid grid-cols-4 gap-3">
@@ -122,7 +122,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                     {/* QUAY CRANES (STS) SECTION - Grouped by Yard Block */}
                     <div className="flex flex-col gap-2">
                         <div className="flex justify-between items-center mb-2 px-2">
-                            <h4 className="text-[10px] font-black text-blue-400 uppercase tracking-widest">Quay Cranes (Ship-to-Shore)</h4>
+                            <h4 className="text-[10px] font-black text-white uppercase tracking-widest">Quay Cranes (Ship-to-Shore)</h4>
                             <span className="text-[9px] text-slate-500">Function: Ship ↔ AGV Transfer</span>
                         </div>
                         <div className="grid grid-cols-4 gap-4 border-b border-slate-800/50 pb-6">
@@ -172,7 +172,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                     {/* AGV TRANSPORT CORRIDOR & CHARGING */}
                     <div className="flex flex-col gap-2">
                         <div className="flex justify-between items-center px-2">
-                            <h4 className="text-[10px] font-black text-amber-400 uppercase tracking-widest">AGV Transport Corridor & Charging</h4>
+                            <h4 className="text-[10px] font-black text-white uppercase tracking-widest">AGV Transport Corridor & Charging</h4>
                             <span className="text-[9px] text-slate-500">Function: Quay ↔ Yard Transfer</span>
                         </div>
                     {(() => {
@@ -221,10 +221,10 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                 })()}
 
                                 {/* Charging Station Cluster — near entrance */}
-                                <div className="absolute left-0 bottom-0 flex items-end gap-1" style={{ zIndex: 10 }}>
-                                    <div className="flex flex-col items-center gap-0.5">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-blue-400"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-                                        <span className="text-[7px] text-slate-500 font-bold uppercase">Charging</span>
+                                <div className="absolute left-0 bottom-0 flex items-end gap-1.5" style={{ zIndex: 10 }}>
+                                    <div className="flex flex-col items-start gap-0.5 mr-1">
+                                        <span className="text-[8px] font-bold text-slate-300 uppercase tracking-wider">Charging Stations</span>
+                                        <span className="text-[7px] text-slate-600">450kW Fast-Charge</span>
                                     </div>
                                     <div className="flex gap-px">
                                         {Array.from({ length: 9 }, (_, i) => {
@@ -295,7 +295,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                     {/* YARD STORAGE & LOGISTICS SECTION */}
                     <div className="flex flex-col gap-2">
                          <div className="flex justify-between items-center px-2">
-                            <h4 className="text-[10px] font-black text-cyan-400 uppercase tracking-widest">Yard Storage Blocks & Automated Cranes (ARMG)</h4>
+                            <h4 className="text-[10px] font-black text-white uppercase tracking-widest">Yard Storage Blocks & Automated Cranes (ARMG)</h4>
                             <span className="text-[9px] text-slate-500">Function: Stacking & Retrieval</span>
                         </div>
                         <div className="grid grid-cols-4 gap-4">
@@ -414,7 +414,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
 
             {/* Equipment Fleet Summary */}
             <div className="flex justify-between items-center px-2 mb-2">
-                <h4 className="text-[10px] font-black text-green-400 uppercase tracking-widest">Equipment Fleet Summary</h4>
+                <h4 className="text-[10px] font-black text-white uppercase tracking-widest">Equipment Fleet Summary</h4>
                 <span className="text-[9px] text-slate-500">Finger {fingerNum} Performance</span>
             </div>
             {(() => {
@@ -499,7 +499,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
 
             {/* Digital Infrastructure Health Strip */}
             <div className="flex justify-between items-center px-2 mb-2">
-                <h4 className="text-[10px] font-black text-violet-400 uppercase tracking-widest">Digital Infrastructure</h4>
+                <h4 className="text-[10px] font-black text-white uppercase tracking-widest">Digital Infrastructure</h4>
                 <span
                     className="text-[7px] font-bold uppercase px-1.5 py-0.5 rounded-full border"
                         style={{
