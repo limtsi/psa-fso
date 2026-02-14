@@ -374,30 +374,6 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
           ))}
         </div>
       </div>
-
-      {/* Top Alerts */}
-      <div className="col-span-12 glass-panel rounded-xl">
-        <div className="bg-slate-800/50 p-4 border-b border-slate-700 flex justify-between items-center rounded-t-xl">
-            <h3 className="font-semibold text-slate-300">Active High-Severity Alerts</h3>
-            <span className="text-xs bg-red-500/20 text-red-400 px-2 py-1 rounded border border-red-500/30">Total: {data.activeAlerts.length}</span>
-        </div>
-        <div className="p-2">
-            {data.activeAlerts.map(alert => (
-                <div key={alert.id} className="p-3 border-b border-slate-800 last:border-0 flex items-center justify-between hover:bg-slate-800/30 transition-colors">
-                    <div className="flex items-center gap-4">
-                        <div className={`p-2 rounded ${alert.severity === 'high' ? 'bg-red-500/10 text-red-500' : 'bg-amber-500/10 text-amber-500'}`}>
-                            <Icons.Alert />
-                        </div>
-                        <div>
-                            <p className="text-sm font-medium">{alert.message}</p>
-                            <p className="text-xs text-slate-500">{alert.category} • {alert.timestamp}</p>
-                        </div>
-                    </div>
-                    <button className="text-xs text-blue-400 hover:text-blue-300 uppercase font-semibold">Acknowledge</button>
-                </div>
-            ))}
-        </div>
-      </div>
     </div>
   );
 };

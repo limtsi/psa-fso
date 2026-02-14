@@ -196,6 +196,7 @@ const App: React.FC = () => {
             <AlertNotificationBadge 
               count={infoAlerts.length} 
               onClick={() => setIsAlertDrawerOpen(true)}
+              hasUnacknowledgedCritical={criticalAlerts.length > 0}
             />
             
             {/* Sound Toggle */}
