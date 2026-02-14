@@ -6,6 +6,7 @@ import { getAIBriefing } from './ollamaService';
 import { ExecutiveDashboard } from './components/ExecutiveDashboard';
 import { OperationsCommand } from './components/OperationsCommand';
 import { AlertModal } from './components/AlertModal';
+import { AlertBanner } from './components/AlertBanner';
 
 const App: React.FC = () => {
   const [data, setData] = useState<PortData | null>(null);
@@ -191,6 +192,12 @@ const App: React.FC = () => {
                 <p className="text-sm text-slate-300 leading-snug">{aiBriefing}</p>
             </div>
         </div>
+
+        {/* Warning Alert Banner */}
+        <AlertBanner
+          warnings={warningAlerts}
+          onDismiss={handleDismissWarning}
+        />
 
         {/* View Switcher */}
         <div className="h-full">
