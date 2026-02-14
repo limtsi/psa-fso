@@ -201,41 +201,65 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                 const density = 65 + (i * 7) + Math.floor(Math.random() * 5);
                                 const blockId = `T${fingerNum}${i}`;
                                 const blockCranes = fingerYardCranes.filter(yc => yc.blockId === blockId);
+                                const dwellTime = +(2.2 + i * 0.4 + Math.random() * 1.2).toFixed(1);
+                                const reeferCount = 8 + Math.floor(Math.random() * 18);
+                                const reeferTotal = 24 + i * 2;
+                                const borderColor = density > 85 ? '#ef4444' : density > 75 ? '#f59e0b' : '#06b6d4';
+                                const bgColor = density > 85 ? 'bg-red-500/5' : density > 75 ? 'bg-amber-500/5' : 'bg-cyan-500/5';
+                                const dotColor = density > 85 ? 'bg-red-500 shadow-[0_0_8px_#ef4444]' : density > 75 ? 'bg-amber-500 shadow-[0_0_8px_#f59e0b]' : 'bg-green-500';
+                                const dwellColor = dwellTime > 4.0 ? 'text-red-400' : dwellTime > 3.0 ? 'text-amber-400' : 'text-slate-300';
 
                                 return (
-                                    <div key={i} className={`h-48 glass-panel rounded-xl p-4 flex flex-col border-b-4 transition-colors ${density > 85 ? 'border-red-500 bg-red-500/5' : 'border-cyan-500 bg-cyan-500/5'}`}>
+                                    <div key={i} className={`glass-panel rounded-xl p-3.5 flex flex-col border-b-4 transition-colors ${bgColor}`} style={{ borderBottomColor: borderColor }}>
                                         <div className="flex justify-between items-center mb-2">
-                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-tight">YARD BLOCK {blockId}</span>
-                                            <div className={`w-1.5 h-1.5 rounded-full ${density > 85 ? 'bg-red-500 shadow-[0_0_8px_#ef4444]' : 'bg-green-500'}`} />
+                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-tight">YARD {blockId}</span>
+                                            <div className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
                                         </div>
 
-                                        <div className="flex-1 flex flex-col justify-center">
-                                            <div className="flex items-baseline gap-1">
-                                                <span className="text-2xl font-black">{density}%</span>
-                                                <span className="text-[8px] text-slate-500 uppercase">Density</span>
-                                            </div>
-
-                                            {/* Yard Cranes within this block */}
-                                            <div className="mt-3 pt-3 border-t border-slate-800/50">
-                                                <div className="text-[8px] text-slate-500 uppercase font-bold mb-2">Yard Cranes (ARMG)</div>
-                                                <div className="flex gap-2">
-                                                    {blockCranes.map(yc => (
-                                                        <div key={yc.id} className="flex-1 flex flex-col items-center bg-slate-900/50 p-1.5 rounded border border-slate-800 group relative">
-                                                            <div className={`w-1 h-1 rounded-full mb-1 ${yc.status === HealthStatus.STABLE ? 'bg-green-500' : 'bg-red-500'}`} />
-                                                            <span className="text-[7px] text-slate-400 font-mono">{yc.id.split('-').pop()}</span>
-                                                            <div className="text-[8px] font-bold text-slate-300 mt-0.5">{yc.movesPerHour.toFixed(0)}</div>
-                                                            {/* Mini tooltip for yard crane */}
-                                                            <div className="absolute -top-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-800 text-[7px] px-1 py-0.5 rounded border border-slate-700 pointer-events-none z-30">
-                                                                {yc.availability.toFixed(0)}% AVAIL
-                                                            </div>
-                                                        </div>
-                                                    ))}
+                                        {/* Density + Dwell side by side */}
+                                        <div className="flex items-end justify-between mb-2">
+                                            <div>
+                                                <div className="flex items-baseline gap-1">
+                                                    <span className="text-xl font-black">{density}%</span>
+                                                    <span className="text-[7px] text-slate-500 uppercase">Density</span>
                                                 </div>
                                             </div>
+                                            <div className="text-right">
+                                                <span className={`text-sm font-bold ${dwellColor}`}>{dwellTime}h</span>
+                                                <p className="text-[7px] text-slate-600">Avg Dwell</p>
+                                            </div>
                                         </div>
 
-                                        <div className="mt-4 h-1 bg-slate-800 rounded-full overflow-hidden">
-                                            <div className={`h-full ${density > 85 ? 'bg-red-500' : 'bg-cyan-500'}`} style={{ width: `${density}%` }} />
+                                        {/* Density bar — gradient */}
+                                        <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden mb-2">
+                                            <div className="h-full rounded-full transition-all duration-1000" style={{ width: `${density}%`, backgroundColor: borderColor }} />
+                                        </div>
+
+                                        {/* Reefer plugs */}
+                                        <div className="flex items-center gap-1.5 mb-2 py-1.5 border-t border-b border-slate-800/50">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-blue-400 flex-shrink-0"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>
+                                            <span className="text-[8px] text-slate-400">Reefer</span>
+                                            <span className="text-[8px] font-bold text-slate-300 ml-auto">{reeferCount}/{reeferTotal}</span>
+                                            <div className="w-10 h-1 bg-slate-800 rounded-full overflow-hidden">
+                                                <div className="h-full bg-blue-400 rounded-full" style={{ width: `${(reeferCount / reeferTotal) * 100}%` }} />
+                                            </div>
+                                        </div>
+
+                                        {/* Yard Cranes (ARMG) */}
+                                        <div>
+                                            <div className="text-[7px] text-slate-500 uppercase font-bold mb-1.5">ARMG Cranes</div>
+                                            <div className="flex gap-2">
+                                                {blockCranes.map(yc => (
+                                                    <div key={yc.id} className="flex-1 flex flex-col items-center bg-slate-900/50 p-1.5 rounded border border-slate-800 group relative">
+                                                        <div className={`w-1 h-1 rounded-full mb-1 ${yc.status === HealthStatus.STABLE ? 'bg-green-500' : yc.status === HealthStatus.WARNING ? 'bg-amber-500' : 'bg-red-500'}`} />
+                                                        <span className="text-[7px] text-slate-400 font-mono">{yc.id.split('-').pop()}</span>
+                                                        <div className="text-[8px] font-bold text-slate-300 mt-0.5">{yc.movesPerHour.toFixed(0)}</div>
+                                                        <div className="absolute -top-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-800 text-[7px] px-1 py-0.5 rounded border border-slate-700 pointer-events-none z-30">
+                                                            {yc.availability.toFixed(0)}% AVAIL
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
                                         </div>
                                     </div>
                                 );
