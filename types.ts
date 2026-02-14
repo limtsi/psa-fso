@@ -98,6 +98,14 @@ export interface ContainerFlow {
   hourlyThroughput: { time: string; actual: number; target: number }[];
 }
 
+export interface OperationalEvent {
+  id: string;
+  timestamp: string;          // HH:MM:SS
+  severity: 'critical' | 'warning' | 'info';
+  source: string;             // e.g. "STS-231", "AGV-012", "5G Network"
+  message: string;
+}
+
 export interface BerthSlot {
   berthId: string;           // e.g. "B21" = Finger 2, Berth 1
   finger: number;
@@ -125,4 +133,5 @@ export interface PortData {
   containerFlow: ContainerFlow;
   infraHealth: InfraHealth;
   berths: BerthSlot[];
+  operationalEvents: OperationalEvent[];
 }

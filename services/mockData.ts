@@ -1,5 +1,5 @@
 
-import { HealthStatus, PortData, ServiceCategory, KpiMetric, Alert, AgvStatus, QuayCraneMetric, YardCraneMetric, TosHealth, TosSubsystem, ContainerFlow, InfraHealth, InfraNode, BerthSlot } from '../types';
+import { HealthStatus, PortData, ServiceCategory, KpiMetric, Alert, AgvStatus, QuayCraneMetric, YardCraneMetric, TosHealth, TosSubsystem, ContainerFlow, InfraHealth, InfraNode, BerthSlot, OperationalEvent } from '../types';
 
 const generateKpis = (categoryName: string): KpiMetric[] => {
   const kpis: KpiMetric[] = [];
@@ -296,6 +296,38 @@ export const fetchPortData = (): PortData => {
     }
   }
 
+  // Operational Events — simulated EDA event stream
+  const eventTemplates: { severity: OperationalEvent['severity']; source: string; message: string }[] = [
+    { severity: 'info',     source: 'STS-231',      message: 'Spreader cycle completed — vessel Ever Given' },
+    { severity: 'info',     source: 'ARMG-22-1',    message: 'Container stack move completed at T22 Bay 14' },
+    { severity: 'warning',  source: 'AGV-017',      message: 'Battery SOC below 25% — routing to charging station' },
+    { severity: 'info',     source: 'Gate Ops',      message: 'Prime mover PMV-0384 cleared gate lane 3' },
+    { severity: 'warning',  source: 'STS-312',      message: 'GMPH dropped below 20 — possible spreader fault' },
+    { severity: 'critical', source: 'AGV-042',      message: 'Communication loss — last known position corridor lane IN-2' },
+    { severity: 'info',     source: '5G Network',   message: 'Sector F2-North handover completed — latency 4.2ms' },
+    { severity: 'info',     source: 'EDA Broker',   message: 'Event throughput nominal — 14,832 events/sec' },
+    { severity: 'warning',  source: 'SCADA/PLC',    message: 'Controller PLC-T23 response time elevated (12ms)' },
+    { severity: 'info',     source: 'Vessel Plan',  message: 'MSC Oscar ETA updated — berth B22 allocation confirmed' },
+    { severity: 'critical', source: 'ARMG-31-2',    message: 'Anti-collision alarm triggered — crane halted at T31' },
+    { severity: 'info',     source: 'AGV-088',      message: 'Charging complete — SOC 95% — returning to dispatch' },
+    { severity: 'warning',  source: 'Edge Compute', message: 'Node EC-02 CPU utilization at 89% — scaling workload' },
+    { severity: 'info',     source: 'STS-244',      message: 'Twin-lift cycle initiated — vessel CMA CGM Rivoli' },
+    { severity: 'info',     source: 'Yard Mgmt',    message: 'Reshuffle task queued for T24 — 3 re-handles planned' },
+  ];
+  const operationalEvents: OperationalEvent[] = [];
+  const evtNow = new Date();
+  for (let i = 0; i < 12; i++) {
+    const tmpl = eventTemplates[Math.floor(Math.random() * eventTemplates.length)];
+    const evtTime = new Date(evtNow.getTime() - i * (8000 + Math.floor(Math.random() * 20000)));
+    operationalEvents.push({
+      id: `evt-${i}`,
+      timestamp: evtTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      severity: tmpl.severity,
+      source: tmpl.source,
+      message: tmpl.message,
+    });
+  }
+
   return {
     overallHealth,
     categories,
@@ -309,5 +341,6 @@ export const fetchPortData = (): PortData => {
     containerFlow,
     infraHealth,
     berths,
+    operationalEvents,
   };
 };

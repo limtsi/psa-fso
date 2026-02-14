@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { PortData, HealthStatus, YardCraneMetric, BerthSlot } from '../types';
+import { PortData, HealthStatus, YardCraneMetric, BerthSlot, OperationalEvent } from '../types';
 import { Icons, COLORS } from '../constants';
 
 interface OperationsCommandProps {
@@ -357,21 +357,51 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
         {/* Sidebar Diagnostics */}
         <div className="col-span-12 lg:col-span-3 flex flex-col gap-5 overflow-y-auto pr-2">
             
-            {/* AI Assistant Insight */}
-            <div className="glass-panel p-5 rounded-2xl border border-blue-500/30 bg-blue-500/5 relative overflow-hidden group">
-                 <div className="absolute top-0 right-0 p-2 opacity-10 group-hover:opacity-30 transition-opacity"><Icons.Activity /></div>
-                 <h3 className="text-xs font-black text-blue-400 mb-3 uppercase flex items-center gap-2">
+            {/* AI Assistant Insight — compact */}
+            <div className="glass-panel p-4 rounded-2xl border border-blue-500/30 bg-blue-500/5 relative overflow-hidden">
+                 <h3 className="text-[10px] font-black text-blue-400 mb-2 uppercase tracking-wider flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
                     Operational Intelligence
                 </h3>
-                <p className="text-xs text-slate-300 leading-relaxed italic border-l-2 border-blue-500/50 pl-3">
+                <p className="text-[10px] text-slate-300 leading-relaxed italic border-l-2 border-blue-500/50 pl-2">
                     {isOperational
-                      ? `"Predictive flow analysis for ${selectedTerminal} detects synchronization lag between Quay Crane STS-${fingerNum}31 and local AGV fleet. Recommend prioritizing Yard Block T${fingerNum}2 for stacking to reduce travel distance."`
-                      : `"${selectedTerminal} is currently in future placement phase. No active operational data available for analysis."`
+                      ? `Sync lag detected between STS-${fingerNum}31 and AGV fleet. Recommend prioritizing T${fingerNum}2 for stacking.`
+                      : `${selectedTerminal} — future placement. No active data.`
                     }
                 </p>
-                {isOperational && (
-                  <button className="mt-4 w-full py-2 bg-blue-600/20 hover:bg-blue-600/40 border border-blue-500/30 rounded-lg text-[10px] font-bold uppercase transition-all">Optimize STS Cycle</button>
-                )}
+            </div>
+
+            {/* Live Event Feed */}
+            <div className="glass-panel p-4 rounded-2xl flex-1 flex flex-col min-h-0">
+                <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
+                        Event Stream
+                    </h3>
+                    <span className="text-[8px] text-slate-600 font-mono">{data.operationalEvents.length} events</span>
+                </div>
+                <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0" style={{ maxHeight: '220px' }}>
+                    {data.operationalEvents.map(evt => {
+                        const sevColors: Record<OperationalEvent['severity'], { dot: string; text: string }> = {
+                            critical: { dot: 'bg-red-500 shadow-[0_0_6px_#ef4444]', text: 'text-red-400' },
+                            warning:  { dot: 'bg-amber-500', text: 'text-amber-400' },
+                            info:     { dot: 'bg-slate-600', text: 'text-slate-500' },
+                        };
+                        const sc = sevColors[evt.severity];
+                        return (
+                            <div key={evt.id} className="flex gap-2 items-start py-1.5 border-b border-slate-800/50 last:border-0">
+                                <div className={`w-1.5 h-1.5 rounded-full mt-1 flex-shrink-0 ${sc.dot}`} />
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-1.5 mb-0.5">
+                                        <span className={`text-[8px] font-bold uppercase ${sc.text}`}>{evt.source}</span>
+                                        <span className="text-[7px] text-slate-700 font-mono ml-auto flex-shrink-0">{evt.timestamp}</span>
+                                    </div>
+                                    <p className="text-[9px] text-slate-400 leading-snug">{evt.message}</p>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
             </div>
 
             {/* TOS (GTOS) Subsystem Health */}
