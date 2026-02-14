@@ -185,7 +185,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                         const chargingFault = Math.floor(Math.random() * 2);
                         const chargingAvailable = chargingTotal - Math.min(chargingOccupied, chargingTotal) - chargingFault;
                         return (
-                            <div className="relative my-2 overflow-hidden" style={{ height: '130px' }}>
+                            <div className="relative mb-6 overflow-hidden" style={{ height: '150px' }}>
                                 <div className="absolute top-0 left-1/2 -translate-x-1/2 text-[9px] text-slate-600 font-mono tracking-widest flex items-center gap-3">
                                     <span>ENTRANCE (Block 1)</span>
                                     <span>{'←'} AGV TRANSPORT CORRIDOR {'→'}</span>
