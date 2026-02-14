@@ -33,10 +33,30 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                 </button>
             ))}
         </div>
-        <div className="flex items-center gap-4 text-xs font-mono text-slate-500 bg-slate-900/50 px-3 py-1.5 rounded-full border border-slate-800">
-            <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" /> Finger {fingerNum} Live</span>
-            <span>NEXT PREDICTION: 04:32</span>
-        </div>
+        {(() => {
+            const now = new Date();
+            const h = now.getHours();
+            const shiftName = h >= 7 && h < 15 ? 'Day' : h >= 15 && h < 23 ? 'Swing' : 'Night';
+            const shiftStart = h >= 7 && h < 15 ? 7 : h >= 15 && h < 23 ? 15 : 23;
+            const shiftEnd = (shiftStart + 8) % 24;
+            const shiftEndDate = new Date(now);
+            shiftEndDate.setHours(shiftEnd, 0, 0, 0);
+            if (shiftEndDate <= now) shiftEndDate.setDate(shiftEndDate.getDate() + 1);
+            const remainMs = shiftEndDate.getTime() - now.getTime();
+            const remainH = Math.floor(remainMs / 3600000);
+            const remainM = Math.floor((remainMs % 3600000) / 60000);
+            const shiftColor = shiftName === 'Day' ? 'text-amber-400' : shiftName === 'Swing' ? 'text-orange-400' : 'text-indigo-400';
+            return (
+                <div className="flex items-center gap-3 text-xs font-mono text-slate-500 bg-slate-900/50 px-4 py-1.5 rounded-full border border-slate-800">
+                    <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" /> Finger {fingerNum} Live</span>
+                    <span className="text-slate-700">|</span>
+                    <span className={`font-bold ${shiftColor}`}>{shiftName} Shift</span>
+                    <span className="text-slate-600">{String(shiftStart).padStart(2,'0')}:00–{String(shiftEnd).padStart(2,'0')}:00</span>
+                    <span className="text-slate-700">|</span>
+                    <span className="text-slate-400">{remainH}h {remainM}m remaining</span>
+                </div>
+            );
+        })()}
       </div>
 
       <div className="grid grid-cols-12 gap-5 flex-1 min-h-0">
