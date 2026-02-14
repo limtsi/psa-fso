@@ -38,9 +38,11 @@ export const AlertBanner: React.FC<AlertBannerProps> = ({ warnings, onDismiss, o
     }
   };
 
-  // Format equipment list for display
-  const equipmentDisplay = firstWarning.relatedEquipment && firstWarning.relatedEquipment.length > 0
-    ? firstWarning.relatedEquipment.join(', ')
+  // Format equipment for display (handle both string and array)
+  const equipmentDisplay = firstWarning.relatedEquipment
+    ? (typeof firstWarning.relatedEquipment === 'string' 
+        ? firstWarning.relatedEquipment 
+        : firstWarning.relatedEquipment.join(', '))
     : null;
 
   return (
