@@ -221,7 +221,7 @@ export const fetchPortData = (): PortData => {
   const importTeu = Math.floor(remaining * (0.45 + Math.random() * 0.1));
   const exportTeu = remaining - importTeu;
 
-  const now = new Date();
+  // Reuse 'now' from earlier in the function
   const hourlyThroughput = Array.from({ length: 8 }, (_, i) => {
     const h = new Date(now.getTime() - (7 - i) * 3600000);
     return {
