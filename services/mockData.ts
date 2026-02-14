@@ -1,5 +1,5 @@
 
-import { HealthStatus, PortData, ServiceCategory, KpiMetric, Alert, AgvStatus, QuayCraneMetric, YardCraneMetric, TosHealth, TosSubsystem, ContainerFlow, InfraHealth, InfraNode } from '../types';
+import { HealthStatus, PortData, ServiceCategory, KpiMetric, Alert, AgvStatus, QuayCraneMetric, YardCraneMetric, TosHealth, TosSubsystem, ContainerFlow, InfraHealth, InfraNode, BerthSlot } from '../types';
 
 const generateKpis = (categoryName: string): KpiMetric[] => {
   const kpis: KpiMetric[] = [];
@@ -259,6 +259,43 @@ export const fetchPortData = (): PortData => {
     nodes: infraNodes,
   };
 
+  // Berth slots — 4 berths per operational finger (2 & 3)
+  const berthVessels = [
+    'Ever Given', 'Maersk Mc-Kinney', 'CMA CGM Rivoli', 'HMM Rotterdam',
+    'MSC Oscar', 'OOCL Hong Kong', 'Yang Ming Warmth', 'ONE Columba',
+  ];
+  const berthStatuses: BerthSlot['status'][] = ['occupied', 'occupied', 'occupied', 'arriving', 'departing', 'occupied', 'occupied', 'vacant'];
+  const berths: BerthSlot[] = [];
+  let bvIdx = 0;
+  for (const finger of [2, 3]) {
+    for (let pos = 1; pos <= 4; pos++) {
+      const status = berthStatuses[bvIdx];
+      const isVacant = status === 'vacant';
+      const cargoTotal = isVacant ? 0 : 800 + Math.floor(Math.random() * 1200);
+      const cargoProgress = isVacant ? 0
+        : status === 'arriving' ? Math.floor(Math.random() * 10)
+        : status === 'departing' ? 85 + Math.floor(Math.random() * 15)
+        : 15 + Math.floor(Math.random() * 70);
+      const h = now.getHours();
+      const etaH = (h - 2 + Math.floor(Math.random() * 4) + 24) % 24;
+      const etdH = (etaH + 6 + Math.floor(Math.random() * 12)) % 24;
+      berths.push({
+        berthId: `B${finger}${pos}`,
+        finger,
+        position: pos,
+        vesselName: isVacant ? null : berthVessels[bvIdx],
+        vesselLength: isVacant ? 0 : 280 + Math.floor(Math.random() * 120),
+        status,
+        eta: `${String(etaH).padStart(2, '0')}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}`,
+        etd: `${String(etdH).padStart(2, '0')}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}`,
+        cargoTotal,
+        cargoCompleted: Math.floor(cargoTotal * cargoProgress / 100),
+        cargoProgress,
+      });
+      bvIdx++;
+    }
+  }
+
   return {
     overallHealth,
     categories,
@@ -271,5 +308,6 @@ export const fetchPortData = (): PortData => {
     tosHealth,
     containerFlow,
     infraHealth,
+    berths,
   };
 };

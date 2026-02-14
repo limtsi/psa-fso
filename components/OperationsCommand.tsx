@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { PortData, HealthStatus, YardCraneMetric } from '../types';
+import { PortData, HealthStatus, YardCraneMetric, BerthSlot } from '../types';
 import { Icons, COLORS } from '../constants';
 
 interface OperationsCommandProps {
@@ -16,6 +16,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
   // Filter cranes for the selected finger
   const fingerQuayCranes = data.quayCranes.filter(qc => qc.id.startsWith(`STS-${fingerNum}`));
   const fingerYardCranes = data.yardCranes.filter(yc => yc.blockId.startsWith(`T${fingerNum}`));
+  const fingerBerths = data.berths.filter(b => b.finger === Number(fingerNum));
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -47,6 +48,57 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                 
                 <div className="relative w-full h-full p-8 flex flex-col justify-between">
                   {isOperational ? (<>
+                    {/* BERTH & VESSEL TIMELINE */}
+                    <div className="flex flex-col gap-1 mb-1">
+                      <div className="flex justify-between items-center px-2">
+                        <h4 className="text-[10px] font-black text-emerald-400 uppercase tracking-widest">Berth Occupancy &mdash; Quayside</h4>
+                        <span className="text-[9px] text-slate-500">{data.vesselQueue} vessels at anchorage</span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-3">
+                        {fingerBerths.map(berth => {
+                          const statusColors: Record<BerthSlot['status'], { bg: string; border: string; text: string; label: string }> = {
+                            occupied:  { bg: 'bg-emerald-500/8', border: 'border-emerald-500/40', text: 'text-emerald-400', label: 'WORKING' },
+                            arriving:  { bg: 'bg-blue-500/8',    border: 'border-blue-500/40',    text: 'text-blue-400',    label: 'ARRIVING' },
+                            departing: { bg: 'bg-amber-500/8',   border: 'border-amber-500/40',   text: 'text-amber-400',   label: 'DEPARTING' },
+                            vacant:    { bg: 'bg-slate-800/30',  border: 'border-slate-700/40',   text: 'text-slate-600',   label: 'VACANT' },
+                          };
+                          const sc = statusColors[berth.status];
+                          const progressColor = berth.cargoProgress > 80 ? '#22c55e' : berth.cargoProgress > 40 ? '#06b6d4' : '#3b82f6';
+                          return (
+                            <div key={berth.berthId} className={`${sc.bg} border ${sc.border} rounded-lg p-2.5 relative overflow-hidden`}>
+                              {/* Status badge */}
+                              <div className="flex justify-between items-center mb-1.5">
+                                <span className="text-[8px] font-mono text-slate-500">{berth.berthId}</span>
+                                <span className={`text-[7px] font-bold uppercase tracking-wider ${sc.text}`}>{sc.label}</span>
+                              </div>
+                              {berth.vesselName ? (
+                                <>
+                                  {/* Vessel info */}
+                                  <div className="flex items-center gap-1.5 mb-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={sc.text}><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.26 1.5 4.8 1.62 6"/><path d="M12 10V2"/></svg>
+                                    <span className="text-[9px] font-bold text-slate-200 truncate">{berth.vesselName}</span>
+                                  </div>
+                                  <div className="text-[7px] text-slate-500 font-mono mb-1.5">{berth.vesselLength}m &bull; ETA {berth.eta} &bull; ETD {berth.etd}</div>
+                                  {/* Cargo progress */}
+                                  <div className="flex items-center gap-1.5">
+                                    <div className="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                      <div className="h-full rounded-full transition-all duration-1000" style={{ width: `${berth.cargoProgress}%`, backgroundColor: progressColor }} />
+                                    </div>
+                                    <span className="text-[8px] font-bold text-slate-300">{berth.cargoProgress}%</span>
+                                  </div>
+                                  <div className="text-[7px] text-slate-600 mt-0.5">{berth.cargoCompleted}/{berth.cargoTotal} moves</div>
+                                </>
+                              ) : (
+                                <div className="flex items-center justify-center h-10">
+                                  <span className="text-[9px] text-slate-700 italic">No vessel assigned</span>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
                     {/* QUAY CRANES (STS) SECTION - Grouped by Yard Block */}
                     <div className="flex flex-col gap-2">
                         <div className="flex justify-between items-center mb-2 px-2">

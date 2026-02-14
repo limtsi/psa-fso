@@ -98,6 +98,20 @@ export interface ContainerFlow {
   hourlyThroughput: { time: string; actual: number; target: number }[];
 }
 
+export interface BerthSlot {
+  berthId: string;           // e.g. "B21" = Finger 2, Berth 1
+  finger: number;
+  position: number;          // 1-4 (maps to yard block)
+  vesselName: string | null; // null if berth is empty
+  vesselLength: number;      // metres
+  status: 'occupied' | 'arriving' | 'departing' | 'vacant';
+  eta: string;               // HH:MM
+  etd: string;               // HH:MM
+  cargoTotal: number;        // total moves planned
+  cargoCompleted: number;    // moves completed
+  cargoProgress: number;     // 0-100%
+}
+
 export interface PortData {
   overallHealth: number;
   categories: ServiceCategory[];
@@ -110,4 +124,5 @@ export interface PortData {
   tosHealth: TosHealth;
   containerFlow: ContainerFlow;
   infraHealth: InfraHealth;
+  berths: BerthSlot[];
 }
