@@ -46,6 +46,24 @@ const generateKpis = (categoryName: string): KpiMetric[] => {
 };
 
 export const fetchPortData = (): PortData => {
+  // Helper: generate a 24-point random-walk history anchored to a current value
+  const makeHistory = (
+    current: number,
+    drift: number,
+    min: number,
+    max: number,
+    decimals: number = 1
+  ): { time: string; value: number }[] => {
+    const arr: { time: string; value: number }[] = [];
+    let v = current - drift + Math.random() * drift * 2;
+    for (let h = 0; h < 24; h++) {
+      v = Math.max(min, Math.min(max, v + (Math.random() - 0.5) * drift * 2));
+      arr.push({ time: `${String(h).padStart(2, '0')}:00`, value: +v.toFixed(decimals) });
+    }
+    arr[23].value = +current.toFixed(decimals);
+    return arr;
+  };
+
   const categories: ServiceCategory[] = [
     { id: '1', name: 'Berth Operations', health: 92, kpis: generateKpis('Berth Operations'), alerts: [] },
     { id: '2', name: 'Container Handling', health: 78, kpis: generateKpis('Container Handling'), alerts: [] },
@@ -103,11 +121,18 @@ export const fetchPortData = (): PortData => {
 
   const overallHealth = categories.reduce((acc, cat) => acc + cat.health, 0) / categories.length;
 
+  const agvAvgBattery = 78 + Math.random() * 10;
+  // Derive SOC distribution from average — normal-ish spread around the average
+  const agvSocHigh = Math.round(150 * (agvAvgBattery > 80 ? 0.55 : 0.40));
+  const agvSocMid = Math.round(150 * 0.30);
+  const agvSocLow = Math.round(150 * (agvAvgBattery < 82 ? 0.12 : 0.08));
+  const agvSocCritical = 150 - agvSocHigh - agvSocMid - agvSocLow;
   const agvFleet: AgvStatus = {
     total: 150,
     inMission: 112 + Math.floor(Math.random() * 10),
     charging: 22 + Math.floor(Math.random() * 5),
-    avgBattery: 78 + Math.random() * 10
+    avgBattery: agvAvgBattery,
+    socDistribution: { high: agvSocHigh, mid: agvSocMid, low: agvSocLow, critical: Math.max(0, agvSocCritical) }
   };
 
   const vesselNames = [
@@ -231,15 +256,26 @@ export const fetchPortData = (): PortData => {
     };
   });
 
+  // Derive avgDwellTime before building containerFlow so dwellHistory can use it
+  const avgDwellTime = +(2.8 + Math.random() * 1.4).toFixed(1);
+
+  // Per-metric 24-hour histories (must be declared before containerFlow)
+  const teuHistory       = makeHistory(dailyTeu / 1000, 5, 80, 130, 1);
+  const transshipHistory = makeHistory(Math.round((transshipment / dailyTeu) * 100), 3, 75, 95, 1);
+  const dwellHistory     = makeHistory(avgDwellTime, 0.5, 1, 6, 1);
+
   const containerFlow: ContainerFlow = {
     dailyTeu,
     dailyTarget: 120000,
     import: importTeu,
     export: exportTeu,
     transshipment,
-    avgDwellTime: +(2.8 + Math.random() * 1.4).toFixed(1),
+    avgDwellTime,
     dwellTimeTarget: 3.5,
     hourlyThroughput,
+    teuHistory,
+    transshipHistory,
+    dwellHistory,
   };
 
   // Digital Infrastructure Health — Cisco / 5G / EDA / Edge / SCADA
@@ -370,12 +406,20 @@ export const fetchPortData = (): PortData => {
     });
   }
 
+  // 24-hour health history
+  const healthHistory = makeHistory(overallHealth, 3, 65, 100, 1);
+
+  const revenueImpact = 125000 + Math.random() * 50000;
+  const revenueHistory = makeHistory(Math.round(revenueImpact / 1000), 20, 50, 300, 0);
+
   return {
     overallHealth,
+    healthHistory,
+    revenueHistory,
     categories,
     activeAlerts: alerts,
     vesselQueue: 12 + Math.floor(Math.random() * 5),
-    revenueImpact: 125000 + Math.random() * 50000,
+    revenueImpact,
     agvFleet,
     quayCranes,
     yardCranes,

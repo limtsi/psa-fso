@@ -22,6 +22,7 @@ export interface AgvStatus {
   inMission: number;
   charging: number;
   avgBattery: number;
+  socDistribution: { high: number; mid: number; low: number; critical: number }; // counts by SOC bucket
 }
 
 export interface QuayCraneMetric {
@@ -107,6 +108,9 @@ export interface ContainerFlow {
   avgDwellTime: number;       // hours
   dwellTimeTarget: number;    // hours
   hourlyThroughput: { time: string; actual: number; target: number }[];
+  teuHistory: { time: string; value: number }[];         // 24-point hourly TEU in thousands
+  transshipHistory: { time: string; value: number }[];   // 24-point transshipment %
+  dwellHistory: { time: string; value: number }[];       // 24-point avg dwell time in hours
 }
 
 export interface OperationalEvent {
@@ -133,6 +137,8 @@ export interface BerthSlot {
 
 export interface PortData {
   overallHealth: number;
+  healthHistory: { time: string; value: number }[];
+  revenueHistory: { time: string; value: number }[];    // 24-point revenue risk in $k
   categories: ServiceCategory[];
   activeAlerts: Alert[];
   vesselQueue: number;

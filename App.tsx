@@ -187,6 +187,19 @@ const App: React.FC = () => {
         </nav>
 
         <div className="flex items-center gap-6">
+            {/* Shift Context Badge */}
+            {(() => {
+                const h = new Date().getHours();
+                const shiftName = h >= 7 && h < 15 ? 'Day' : h >= 15 && h < 23 ? 'Swing' : 'Night';
+                const shiftColor = shiftName === 'Day' ? '#f59e0b' : shiftName === 'Swing' ? '#f97316' : '#818cf8';
+                return (
+                    <div className="hidden lg:flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border"
+                        style={{ color: shiftColor, borderColor: shiftColor + '40', backgroundColor: shiftColor + '15' }}>
+                        <span className="w-1 h-1 rounded-full animate-pulse" style={{ backgroundColor: shiftColor }} />
+                        {shiftName} Shift
+                    </div>
+                );
+            })()}
             <div className="text-right hidden lg:block">
                 <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Last Refresh</p>
                 <p className="text-sm font-mono text-slate-300">{lastRefresh.toLocaleTimeString()}</p>
@@ -242,7 +255,7 @@ const App: React.FC = () => {
       </main>
 
       <footer className="mt-4 pt-4 border-t border-slate-800 flex justify-between items-center text-[10px] text-slate-500 uppercase font-bold tracking-widest">
-        <div>© 2024 PSA Singapore - Operational Technology Division</div>
+        <div>© 2026 PSA Singapore - Operational Technology Division</div>
         <div className="flex gap-4">
             <span className="flex items-center gap-1"><span className="w-1 h-1 rounded-full bg-slate-500" /> SECURE CONTEXT</span>
             <span className="flex items-center gap-1"><span className="w-1 h-1 rounded-full bg-slate-500" /> API: v2.4.1-stable</span>

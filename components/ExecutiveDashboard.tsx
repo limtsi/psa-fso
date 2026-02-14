@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { PortData, HealthStatus, TosSubsystem, InfraNode } from '../types';
-import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine, Legend } from 'recharts';
+import { PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine } from 'recharts';
 import { KpiCard } from './KpiCard';
 import { Icons, COLORS } from '../constants';
 
@@ -41,17 +41,30 @@ interface ExecutiveDashboardProps {
   data: PortData;
 }
 
+const hrFormatter = (t: string) => {
+  const h = parseInt(t.split(':')[0], 10);
+  return h === 0 ? '0hr' : `${h}hrs`;
+};
+
+const chartTooltipStyle = { backgroundColor: '#1e293b', border: '1px solid #334155', fontSize: '11px' };
+const chartItemStyle = { color: '#e2e8f0' };
+
 export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) => {
   const healthData = [
     { name: 'Health', value: data.overallHealth },
     { name: 'Remainder', value: 100 - data.overallHealth }
   ];
+  const healthColor = data.overallHealth > 90 ? COLORS.STABLE : data.overallHealth > 80 ? COLORS.WARNING : COLORS.CRITICAL;
+  const dwellColor = data.containerFlow.avgDwellTime <= data.containerFlow.dwellTimeTarget ? COLORS.STABLE : COLORS.WARNING;
 
   return (
     <div className="grid grid-cols-12 gap-6 h-full overflow-y-auto pb-10">
       {/* Port Health Gauge */}
-      <div className="col-span-12 lg:col-span-4 glass-panel p-6 rounded-xl flex flex-col items-center justify-center text-center">
-        <h3 className="text-lg font-semibold text-slate-300 mb-4">Overall Port Health</h3>
+      <div className="col-span-12 lg:col-span-4 glass-panel p-6 rounded-xl flex flex-col items-center text-center">
+        <div className="flex items-center gap-2 mb-4">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.79 0l2.96 2.66"/><path d="m18 15-2-2"/><path d="m15 18-2-2"/></svg>
+          <h3 className="text-[10px] font-black text-white uppercase tracking-widest">Overall Port Health</h3>
+        </div>
         <div className="w-full h-64 relative">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
@@ -75,91 +88,168 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
             {data.overallHealth.toFixed(1)}%
           </div>
         </div>
+
+        {/* 24-Hour Health Trend */}
+        <div className="w-full mt-4">
+          <div className="w-full h-[100px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={data.healthHistory} margin={{ left: -10, right: 5, top: 5, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="healthGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={healthColor} stopOpacity={0.4} />
+                    <stop offset="100%" stopColor={healthColor} stopOpacity={0.05} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                <XAxis
+                  dataKey="time"
+                  stroke="#94a3b8"
+                  fontSize={9}
+                  tickLine={false}
+                  interval={5}
+                  tickFormatter={hrFormatter}
+                />
+                <YAxis
+                  domain={[60, 100]}
+                  stroke="#94a3b8"
+                  fontSize={9}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(v: number) => `${v}%`}
+                />
+                <Tooltip
+                  contentStyle={chartTooltipStyle}
+                  itemStyle={chartItemStyle}
+                  formatter={(value: number) => [`${value}%`, 'Health']}
+                  labelFormatter={(label: string) => `Time: ${hrFormatter(label)}`}
+                />
+                <ReferenceLine y={90} stroke={COLORS.STABLE} strokeDasharray="4 4" strokeWidth={1} />
+                <ReferenceLine y={80} stroke={COLORS.WARNING} strokeDasharray="4 4" strokeWidth={1} />
+                <Area
+                  type="monotone"
+                  dataKey="value"
+                  stroke={healthColor}
+                  fill="url(#healthGrad)"
+                  strokeWidth={2}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+          <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-2">24-Hour Trend</p>
+        </div>
       </div>
 
       {/* Container Flow & Operational Stats */}
-      <div className="col-span-12 lg:col-span-8 grid grid-cols-4 gap-4">
-        {/* Row 1: Four stat cards */}
-        <div className="glass-panel p-4 rounded-xl">
-          <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">Daily TEU</p>
+      <div className="col-span-12 lg:col-span-8 grid grid-cols-2 gap-4">
+        {/* Daily TEU */}
+        <div className="glass-panel p-4 rounded-xl flex flex-col">
+          <div className="flex items-center gap-1.5 mb-1">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+            <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Daily TEU</p>
+          </div>
           <p className="text-2xl font-bold text-white">{data.containerFlow.dailyTeu.toLocaleString()}</p>
-          <div className="mt-1 flex items-center gap-1">
+          <div className="mt-1 mb-3 flex items-center gap-1">
             <div className="flex-1 h-1.5 bg-slate-700 rounded-full overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all"
-                style={{
-                  width: `${Math.min(100, (data.containerFlow.dailyTeu / data.containerFlow.dailyTarget) * 100)}%`,
-                  backgroundColor: data.containerFlow.dailyTeu >= data.containerFlow.dailyTarget * 0.9 ? COLORS.STABLE : COLORS.WARNING,
-                }}
-              />
+              <div className="h-full rounded-full transition-all" style={{ width: `${Math.min(100, (data.containerFlow.dailyTeu / data.containerFlow.dailyTarget) * 100)}%`, backgroundColor: data.containerFlow.dailyTeu >= data.containerFlow.dailyTarget * 0.9 ? COLORS.STABLE : COLORS.WARNING }} />
             </div>
             <span className="text-[9px] text-slate-500">{Math.round((data.containerFlow.dailyTeu / data.containerFlow.dailyTarget) * 100)}%</span>
           </div>
+          <div className="flex-1 min-h-[80px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data.containerFlow.teuHistory.filter((_, i) => i % 3 === 0)} margin={{ left: -5, right: 5, top: 5, bottom: 0 }} barCategoryGap="20%">
+                <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                <XAxis dataKey="time" stroke="#94a3b8" fontSize={9} tickLine={false} tickFormatter={hrFormatter} />
+                <YAxis domain={[80, 130]} stroke="#94a3b8" fontSize={9} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${v}k`} />
+                <Tooltip contentStyle={chartTooltipStyle} itemStyle={chartItemStyle} formatter={(v: number) => [`${v}k TEU`, 'Volume']} labelFormatter={(l: string) => `Time: ${hrFormatter(l)}`} />
+                <ReferenceLine y={120} stroke={COLORS.WARNING} strokeDasharray="4 4" strokeWidth={1} />
+                <Bar dataKey="value" fill="#06b6d4" radius={[3, 3, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </div>
 
-        <div className="glass-panel p-4 rounded-xl">
-          <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">Transshipment</p>
+        {/* Transshipment */}
+        <div className="glass-panel p-4 rounded-xl flex flex-col">
+          <div className="flex items-center gap-1.5 mb-1">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+            <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Transshipment</p>
+          </div>
           <p className="text-2xl font-bold text-cyan-400">{Math.round((data.containerFlow.transshipment / data.containerFlow.dailyTeu) * 100)}%</p>
-          <p className="text-[10px] text-slate-500 mt-1">{data.containerFlow.transshipment.toLocaleString()} TEU</p>
+          <p className="text-[10px] text-slate-500 mt-1 mb-3">{data.containerFlow.transshipment.toLocaleString()} TEU</p>
+          <div className="flex-1 min-h-[80px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={data.containerFlow.transshipHistory} margin={{ left: -5, right: 5, top: 5, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="transGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#06b6d4" stopOpacity={0.4} />
+                    <stop offset="100%" stopColor="#06b6d4" stopOpacity={0.05} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                <XAxis dataKey="time" stroke="#94a3b8" fontSize={9} tickLine={false} interval={5} tickFormatter={hrFormatter} />
+                <YAxis domain={[70, 100]} stroke="#94a3b8" fontSize={9} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${v}%`} />
+                <Tooltip contentStyle={chartTooltipStyle} itemStyle={chartItemStyle} formatter={(v: number) => [`${v}%`, 'Transship']} labelFormatter={(l: string) => `Time: ${hrFormatter(l)}`} />
+                <Area type="monotone" dataKey="value" stroke="#06b6d4" fill="url(#transGrad)" strokeWidth={2} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
         </div>
 
-        <div className="glass-panel p-4 rounded-xl">
-          <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">Avg Dwell Time</p>
-          <p className="text-2xl font-bold" style={{ color: data.containerFlow.avgDwellTime <= data.containerFlow.dwellTimeTarget ? COLORS.STABLE : COLORS.WARNING }}>
-            {data.containerFlow.avgDwellTime}h
-          </p>
-          <p className="text-[10px] text-slate-500 mt-1">Target: {data.containerFlow.dwellTimeTarget}h</p>
+        {/* Avg Dwell Time */}
+        <div className="glass-panel p-4 rounded-xl flex flex-col">
+          <div className="flex items-center gap-1.5 mb-1">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={dwellColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Avg Dwell Time</p>
+          </div>
+          <p className="text-2xl font-bold" style={{ color: dwellColor }}>{data.containerFlow.avgDwellTime}h</p>
+          <p className="text-[10px] text-slate-500 mt-1 mb-3">Target: {data.containerFlow.dwellTimeTarget}h</p>
+          <div className="flex-1 min-h-[80px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={data.containerFlow.dwellHistory} margin={{ left: -5, right: 5, top: 5, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="dwellGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={dwellColor} stopOpacity={0.4} />
+                    <stop offset="100%" stopColor={dwellColor} stopOpacity={0.05} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                <XAxis dataKey="time" stroke="#94a3b8" fontSize={9} tickLine={false} interval={5} tickFormatter={hrFormatter} />
+                <YAxis domain={[1, 6]} stroke="#94a3b8" fontSize={9} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${v}h`} />
+                <Tooltip contentStyle={chartTooltipStyle} itemStyle={chartItemStyle} formatter={(v: number) => [`${v}h`, 'Dwell']} labelFormatter={(l: string) => `Time: ${hrFormatter(l)}`} />
+                <ReferenceLine y={data.containerFlow.dwellTimeTarget} stroke={COLORS.WARNING} strokeDasharray="4 4" strokeWidth={1} />
+                <Area type="monotone" dataKey="value" stroke={dwellColor} fill="url(#dwellGrad)" strokeWidth={2} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
         </div>
 
-        <div className="glass-panel p-4 rounded-xl">
-          <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">Revenue Risk</p>
+        {/* Revenue Risk */}
+        <div className="glass-panel p-4 rounded-xl flex flex-col">
+          <div className="flex items-center gap-1.5 mb-1">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f87171" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Revenue Risk</p>
+          </div>
           <p className="text-2xl font-bold text-red-400">${Math.round(data.revenueImpact / 1000)}k</p>
-          <p className="text-[10px] text-slate-500 mt-1">{data.vesselQueue} vessels queued</p>
+          <p className="text-[10px] text-slate-500 mt-1 mb-3">{data.vesselQueue} vessels queued</p>
+          <div className="flex-1 min-h-[80px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={data.revenueHistory} margin={{ left: -5, right: 5, top: 5, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#f87171" stopOpacity={0.4} />
+                    <stop offset="100%" stopColor="#f87171" stopOpacity={0.05} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                <XAxis dataKey="time" stroke="#94a3b8" fontSize={9} tickLine={false} interval={5} tickFormatter={hrFormatter} />
+                <YAxis domain={[50, 300]} stroke="#94a3b8" fontSize={9} tickLine={false} axisLine={false} tickFormatter={(v: number) => `$${v}k`} />
+                <Tooltip contentStyle={chartTooltipStyle} itemStyle={chartItemStyle} formatter={(v: number) => [`$${v}k`, 'Risk']} labelFormatter={(l: string) => `Time: ${hrFormatter(l)}`} />
+                <Area type="monotone" dataKey="value" stroke="#f87171" fill="url(#revGrad)" strokeWidth={2} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
         </div>
 
-        {/* Row 2: Import/Export/Transshipment split + Hourly throughput chart */}
-        <div className="glass-panel p-4 rounded-xl flex flex-col justify-center">
-          <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-3">Container Split</p>
-          {[
-            { label: 'Transshipment', value: data.containerFlow.transshipment, color: '#06b6d4' },
-            { label: 'Import', value: data.containerFlow.import, color: '#3b82f6' },
-            { label: 'Export', value: data.containerFlow.export, color: '#8b5cf6' },
-          ].map(item => (
-            <div key={item.label} className="mb-2 last:mb-0">
-              <div className="flex justify-between text-[10px] mb-0.5">
-                <span className="text-slate-400">{item.label}</span>
-                <span className="text-slate-300 font-mono">{item.value.toLocaleString()}</span>
-              </div>
-              <div className="h-1.5 bg-slate-700 rounded-full overflow-hidden">
-                <div
-                  className="h-full rounded-full"
-                  style={{
-                    width: `${(item.value / data.containerFlow.dailyTeu) * 100}%`,
-                    backgroundColor: item.color,
-                  }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Hourly Throughput Chart (dynamic) */}
-        <div className="col-span-3 glass-panel p-4 rounded-xl" style={{ minHeight: '160px' }}>
-          <h3 className="text-[10px] font-semibold text-slate-500 mb-2 uppercase tracking-wider">Hourly TEU Throughput</h3>
-          <ResponsiveContainer width="100%" height={120}>
-            <BarChart data={data.containerFlow.hourlyThroughput} barCategoryGap="20%">
-              <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
-              <XAxis dataKey="time" stroke="#94a3b8" fontSize={9} tickLine={false} />
-              <YAxis stroke="#94a3b8" fontSize={9} tickLine={false} axisLine={false} />
-              <Tooltip
-                contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155', fontSize: '11px' }}
-                itemStyle={{ color: '#e2e8f0' }}
-              />
-              <ReferenceLine y={5000} stroke={COLORS.WARNING} strokeDasharray="4 4" strokeWidth={1} label={{ value: 'Target', position: 'right', fill: '#f59e0b', fontSize: 9 }} />
-              <Bar dataKey="actual" fill="#06b6d4" radius={[3, 3, 0, 0]} name="Actual TEU" />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
       </div>
 
       {/* TOS Health Panel */}
@@ -170,7 +260,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
             </div>
             <div>
-              <h3 className="font-semibold text-slate-200 text-sm">Terminal Operating System (GTOS)</h3>
+              <h3 className="text-[10px] font-black text-white uppercase tracking-widest">Terminal Operating System (GTOS)</h3>
               <p className="text-[10px] text-slate-500 uppercase tracking-wider">Core orchestration platform — Event-Driven Architecture</p>
             </div>
           </div>
@@ -227,6 +317,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
         const stsAvgGmph = +(data.quayCranes.reduce((s, c) => s + c.gmph, 0) / stsTotal).toFixed(1);
         const armgOp = data.yardCranes.filter(c => c.status !== HealthStatus.CRITICAL).length;
         const armgTotal = data.yardCranes.length;
+        const armgAvgMph = armgTotal > 0 ? +(data.yardCranes.reduce((s, c) => s + c.movesPerHour, 0) / armgTotal).toFixed(1) : 0;
         const agvActive = data.agvFleet.inMission;
         const agvTotal = data.agvFleet.total;
         const agvBatt = data.agvFleet.avgBattery.toFixed(0);
@@ -244,7 +335,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
             label: 'ARMG Cranes',
             operational: armgOp,
             total: armgTotal,
-            detail: `Yard automation`,
+            detail: `Avg ${armgAvgMph} MPH`,
             color: armgOp >= armgTotal * 0.85 ? COLORS.STABLE : armgOp >= armgTotal * 0.7 ? COLORS.WARNING : COLORS.CRITICAL,
             icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>,
           },
@@ -253,6 +344,21 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
             operational: agvActive,
             total: agvTotal,
             detail: `Avg SOC ${agvBatt}%`,
+            detailNode: (
+              <div className="mt-0.5">
+                <p className="text-[9px] text-slate-500 mb-1">SOC — Avg {agvBatt}%</p>
+                <div className="flex h-1.5 rounded-full overflow-hidden w-full gap-px">
+                  <div className="bg-green-500 h-full rounded-l-full" style={{ width: `${(data.agvFleet.socDistribution.high / agvTotal) * 100}%` }} />
+                  <div className="bg-cyan-400 h-full" style={{ width: `${(data.agvFleet.socDistribution.mid / agvTotal) * 100}%` }} />
+                  <div className="bg-amber-400 h-full" style={{ width: `${(data.agvFleet.socDistribution.low / agvTotal) * 100}%` }} />
+                  <div className="bg-red-500 h-full rounded-r-full" style={{ width: `${(data.agvFleet.socDistribution.critical / agvTotal) * 100}%` }} />
+                </div>
+                <div className="flex gap-2 mt-0.5 text-[7px]">
+                  <span className="text-green-400">{data.agvFleet.socDistribution.high} &gt;80%</span>
+                  {data.agvFleet.socDistribution.critical > 0 && <span className="text-red-400">{data.agvFleet.socDistribution.critical} crit</span>}
+                </div>
+              </div>
+            ),
             color: agvActive >= agvTotal * 0.7 ? COLORS.STABLE : agvActive >= agvTotal * 0.5 ? COLORS.WARNING : COLORS.CRITICAL,
             icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>,
           },
@@ -279,7 +385,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
                     <span className="text-lg font-bold text-slate-100">{item.operational}</span>
                     <span className="text-[10px] text-slate-500">/ {item.total}</span>
                   </div>
-                  <p className="text-[10px] text-slate-500">{item.detail}</p>
+                  {item.detailNode ?? <p className="text-[10px] text-slate-500">{item.detail}</p>}
                 </div>
                 <div className="w-14 h-14 relative flex-shrink-0">
                   <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
@@ -310,7 +416,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
             </div>
             <div>
-              <h3 className="font-semibold text-slate-200 text-sm">Digital Infrastructure</h3>
+              <h3 className="text-[10px] font-black text-white uppercase tracking-widest">Digital Infrastructure</h3>
               <p className="text-[10px] text-slate-500 uppercase tracking-wider">Cisco Network &bull; 5G &bull; Wired/Wireless &bull; Edge Compute &bull; SCADA/PLC</p>
             </div>
           </div>
@@ -350,7 +456,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
 
       {/* KPIs Grouped by Domain */}
       <div className="col-span-12">
-        <h3 className="text-lg font-semibold text-slate-300 mb-4 border-l-4 border-blue-500 pl-3">Service KPIs</h3>
+        <h3 className="text-[10px] font-black text-white uppercase tracking-widest mb-4 border-l-4 border-blue-500 pl-3">Service KPIs</h3>
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
           {data.categories.map(cat => (
             <div key={cat.id}>

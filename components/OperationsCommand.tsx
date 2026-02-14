@@ -1,7 +1,8 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { PortData, HealthStatus, YardCraneMetric, BerthSlot, OperationalEvent } from '../types';
 import { Icons, COLORS } from '../constants';
+import { getFingerBriefing } from '../ollamaService';
 
 interface OperationsCommandProps {
   data: PortData;
@@ -10,6 +11,9 @@ interface OperationsCommandProps {
 export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) => {
   const terminals = ['Tuas Finger 1', 'Tuas Finger 2', 'Tuas Finger 3', 'Tuas Finger 4'];
   const [selectedTerminal, setSelectedTerminal] = useState(terminals[0]);
+  const [fingerInsight, setFingerInsight] = useState<string>('');
+  const [insightLoading, setInsightLoading] = useState(false);
+  const insightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fingerNum = selectedTerminal.slice(-1);
   const isOperational = fingerNum === '2' || fingerNum === '3';
 
@@ -18,13 +22,53 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
   const fingerYardCranes = data.yardCranes.filter(yc => yc.blockId.startsWith(`T${fingerNum}`));
   const fingerBerths = data.berths.filter(b => b.finger === Number(fingerNum));
 
+  // Fetch per-finger AI briefing from Ollama whenever finger or data changes
+  useEffect(() => {
+    if (!isOperational) { setFingerInsight(''); return; }
+    setInsightLoading(true);
+    if (insightTimerRef.current) clearTimeout(insightTimerRef.current);
+    // Debounce 500ms to avoid hammering Ollama on rapid finger switches
+    insightTimerRef.current = setTimeout(() => {
+      getFingerBriefing(data, fingerNum).then(text => {
+        setFingerInsight(text);
+        setInsightLoading(false);
+      });
+    }, 500);
+    return () => { if (insightTimerRef.current) clearTimeout(insightTimerRef.current); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedTerminal, data.overallHealth]);
+
+  // Derive 5G signal from real infraHealth data instead of Math.random()
+  const fiveGNode = data.infraHealth.nodes.find(n => n.id === 'infra-5g');
+  const fiveGStatus = fiveGNode?.status ?? HealthStatus.STABLE;
+  const fiveGBars = fiveGStatus === HealthStatus.CRITICAL ? 1 : fiveGStatus === HealthStatus.WARNING ? 2 : 4;
+  const fiveGColor = fiveGStatus === HealthStatus.CRITICAL ? '#ef4444' : fiveGStatus === HealthStatus.WARNING ? '#f59e0b' : '#22c55e';
+  const fiveGLatency = fiveGNode?.metric ?? 8;
+
+  // Build set of alerted equipment IDs from active alerts for glass table linkage
+  const alertedEquipment = new Set<string>(
+    data.activeAlerts
+      .filter(a => a.status === 'active' && a.relatedEquipment)
+      .map(a => a.relatedEquipment!)
+  );
+  const hasAgvAlert = data.activeAlerts.some(
+    a => a.status === 'active' && a.relatedEquipment?.startsWith('AGV-')
+  );
+
+  // Derived KPI values for the operational strip
+  const teuPct = Math.round((data.containerFlow.dailyTeu / data.containerFlow.dailyTarget) * 100);
+  const teuColor = teuPct >= 90 ? '#22c55e' : teuPct >= 75 ? '#f59e0b' : '#ef4444';
+  const healthColor = data.overallHealth > 90 ? '#22c55e' : data.overallHealth > 80 ? '#f59e0b' : '#ef4444';
+  const revenueRisk = Math.round(data.revenueImpact / 1000);
+
   return (
     <div className="flex flex-col h-full overflow-y-auto">
       {/* Sub Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-col gap-2 mb-4">
+      <div className="flex items-center justify-between">
         <div className="flex gap-2">
             {terminals.map(t => (
-                <button 
+                <button
                     key={t}
                     onClick={() => setSelectedTerminal(t)}
                     className={`px-4 py-2 rounded-lg text-sm transition-all ${selectedTerminal === t ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20 font-bold' : 'glass-panel text-slate-400 hover:text-white'}`}
@@ -59,6 +103,36 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
         })()}
       </div>
 
+      {/* Operational KPI Strip — links Ops view to Executive headline numbers */}
+      <div className="flex items-center gap-3 px-1">
+        {/* Daily TEU */}
+        <div className="flex items-center gap-2 glass-panel px-3 py-1.5 rounded-lg border border-slate-800/60">
+          <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={teuColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          <span className="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Daily TEU</span>
+          <span className="text-[10px] font-bold font-mono" style={{ color: teuColor }}>{data.containerFlow.dailyTeu.toLocaleString()}</span>
+          <span className="text-[8px] text-slate-600">/ {data.containerFlow.dailyTarget.toLocaleString()}</span>
+          <div className="w-16 h-1 bg-slate-800 rounded-full overflow-hidden">
+            <div className="h-full rounded-full transition-all" style={{ width: `${Math.min(100, teuPct)}%`, backgroundColor: teuColor }} />
+          </div>
+          <span className="text-[8px] font-mono" style={{ color: teuColor }}>{teuPct}%</span>
+        </div>
+        {/* Revenue Risk */}
+        <div className="flex items-center gap-2 glass-panel px-3 py-1.5 rounded-lg border border-red-500/20 bg-red-500/5">
+          <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#f87171" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+          <span className="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Revenue Risk</span>
+          <span className="text-[10px] font-bold text-red-400 font-mono">${revenueRisk}k</span>
+          <span className="text-[8px] text-slate-600">{data.vesselQueue} queued</span>
+        </div>
+        {/* Port Health */}
+        <div className="flex items-center gap-2 glass-panel px-3 py-1.5 rounded-lg border border-slate-800/60">
+          <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={healthColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+          <span className="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Port Health</span>
+          <span className="text-[10px] font-bold font-mono" style={{ color: healthColor }}>{data.overallHealth.toFixed(1)}%</span>
+        </div>
+        <div className="ml-auto text-[8px] text-slate-700 font-mono uppercase tracking-wider">Exec view ↑</div>
+      </div>
+      </div>
+
       <div className="grid grid-cols-12 gap-5 flex-1 min-h-0">
         {/* Main Automation Map (Glass Table) */}
         <div className="col-span-12 lg:col-span-9 flex flex-col gap-5">
@@ -84,12 +158,29 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                           };
                           const sc = statusColors[berth.status];
                           const progressColor = berth.cargoProgress > 80 ? '#22c55e' : berth.cargoProgress > 40 ? '#06b6d4' : '#3b82f6';
+                          // SLA breach detection: occupied vessel with <20% progress but ETD within 4 hours
+                          const now = new Date();
+                          const etdParts = berth.etd?.split(':').map(Number);
+                          const etdDate = etdParts ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), etdParts[0], etdParts[1]) : null;
+                          if (etdDate && etdDate < now) etdDate?.setDate(etdDate.getDate() + 1);
+                          const hoursToEtd = etdDate ? (etdDate.getTime() - now.getTime()) / 3600000 : 99;
+                          const slaRisk = berth.status === 'occupied' && berth.cargoProgress < 40 && hoursToEtd < 5;
+                          const slaBreach = berth.status === 'occupied' && berth.cargoProgress < 20 && hoursToEtd < 3;
+                          const berthBorder = slaBreach
+                            ? 'border-red-500/70 shadow-[0_0_12px_rgba(239,68,68,0.2)]'
+                            : slaRisk
+                            ? 'border-amber-500/60'
+                            : sc.border;
                           return (
-                            <div key={berth.berthId} className={`${sc.bg} border ${sc.border} rounded-lg p-2.5 relative overflow-hidden`}>
+                            <div key={berth.berthId} className={`${sc.bg} border ${berthBorder} rounded-lg p-2.5 relative overflow-hidden`}>
                               {/* Status badge */}
                               <div className="flex justify-between items-center mb-1.5">
                                 <span className="text-[8px] font-mono text-slate-500">{berth.berthId}</span>
-                                <span className={`text-[7px] font-bold uppercase tracking-wider ${sc.text}`}>{sc.label}</span>
+                                <div className="flex items-center gap-1">
+                                  {slaBreach && <span className="text-[6px] font-bold text-red-400 uppercase tracking-wider animate-pulse">SLA BREACH</span>}
+                                  {!slaBreach && slaRisk && <span className="text-[6px] font-bold text-amber-400 uppercase tracking-wider">SLA RISK</span>}
+                                  <span className={`text-[7px] font-bold uppercase tracking-wider ${sc.text}`}>{sc.label}</span>
+                                </div>
                               </div>
                               {berth.vesselName ? (
                                 <>
@@ -129,9 +220,9 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                             {[1, 2, 3, 4].map(block => {
                                 const blockCranes = fingerQuayCranes.filter(qc => qc.id.startsWith(`STS-${fingerNum}${block}`));
                                 const blockVessel = blockCranes[0]?.vesselName;
-                                const sigStrength = 3 + Math.floor(Math.random() * 2); // 3-4 bars
-                                const latency = +(3 + Math.random() * 5).toFixed(1);
-                                const sigColor = sigStrength >= 4 ? '#22c55e' : '#f59e0b';
+                                const sigStrength = fiveGBars;
+                                const latency = fiveGLatency;
+                                const sigColor = fiveGColor;
                                 return (
                                     <div key={block} className="flex flex-col items-center gap-2 relative">
                                         {/* 5G connectivity indicator */}
@@ -148,19 +239,29 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                         </div>
                                         <div className="text-[8px] font-mono text-blue-300 mb-1 truncate w-full text-center">{blockVessel}</div>
                                         <div className="flex gap-1.5">
-                                            {blockCranes.map(crane => (
+                                            {blockCranes.map(crane => {
+                                                const craneAlerted = alertedEquipment.has(crane.id);
+                                                return (
                                                 <div key={crane.id} className="flex flex-col items-center gap-1 group cursor-pointer relative">
-                                                    <div className={`w-12 h-20 rounded border-t-4 flex flex-col items-center justify-center transition-all ${crane.status === HealthStatus.STABLE ? 'bg-slate-800/50 border-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.1)]' : 'bg-amber-500/10 border-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.1)]'}`}>
+                                                    {craneAlerted && <div className="absolute -inset-1 rounded border border-red-500/60 animate-pulse pointer-events-none z-10" />}
+                                                    <div className={`w-12 h-20 rounded border-t-4 flex flex-col items-center justify-center transition-all ${craneAlerted ? 'bg-red-500/10 border-red-500 shadow-[0_0_12px_rgba(239,68,68,0.3)]' : crane.status === HealthStatus.STABLE ? 'bg-slate-800/50 border-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.1)]' : 'bg-amber-500/10 border-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.1)]'}`}>
                                                         <div className="opacity-70 scale-75"><Icons.Crane /></div>
                                                         <span className="text-[7px] font-bold mt-0.5 tracking-tighter">{crane.id}</span>
                                                     </div>
-                                                    <div className="text-[8px] font-mono text-slate-500">{crane.gmph.toFixed(1)}</div>
-                                                    <div className="absolute -bottom-8 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900 border border-slate-700 p-1.5 rounded z-20 pointer-events-none whitespace-nowrap">
+                                                    <div className="flex flex-col items-center">
+                                                        <span className="text-[8px] font-mono font-bold"
+                                                            style={{ color: crane.gmph >= 30 ? '#22c55e' : crane.gmph >= 25 ? '#f59e0b' : '#ef4444' }}>
+                                                            {crane.gmph.toFixed(1)}
+                                                        </span>
+                                                        <span className="text-[6px] text-slate-700">TGT:30</span>
+                                                    </div>
+                                                    <div className="absolute -bottom-10 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900 border border-slate-700 p-1.5 rounded z-20 pointer-events-none whitespace-nowrap">
                                                         <p className="text-[7px] text-slate-300">STS Transfer Active</p>
                                                         <p className="text-[7px] text-blue-400">{crane.gmph.toFixed(1)} GMPH | {crane.availability.toFixed(0)}% Avail</p>
                                                     </div>
                                                 </div>
-                                            ))}
+                                                );
+                                            })}
                                         </div>
                                         <span className="text-[8px] text-slate-600 font-mono">Block T{fingerNum}{block}</span>
                                     </div>
@@ -191,10 +292,15 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                         const chargingAvailable = chargingTotal - Math.min(chargingOccupied, chargingTotal) - chargingFault;
                         return (
                             <div className="relative mb-4 overflow-hidden" style={{ height: '150px' }}>
+                                {/* AGV corridor alert indicator */}
+                                {hasAgvAlert && (
+                                    <div className="absolute inset-0 border border-red-500/30 rounded pointer-events-none z-20 animate-pulse" />
+                                )}
                                 <div className="absolute top-0 left-1/2 -translate-x-1/2 text-[8px] text-slate-600 font-mono tracking-widest flex items-center gap-3">
                                     <span>ENTRANCE (Block 1)</span>
                                     <span>{'←'} {'→'}</span>
                                     <span>(Block 4)</span>
+                                    {hasAgvAlert && <span className="text-[7px] font-bold text-red-400 uppercase tracking-wider animate-pulse">⚠ AGV ALERT</span>}
                                 </div>
                                 {/* Divider between inbound and outbound */}
                                 <div className="absolute left-0 w-full border-t border-dashed border-slate-700" style={{ top: '57px' }} />
@@ -202,9 +308,9 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                 <div className="absolute right-2 text-[7px] text-slate-700 font-mono" style={{ top: '62px' }}>← OUTBOUND</div>
                                 {/* Corridor 5G indicator */}
                                 {(() => {
-                                    const corrSig = 3 + Math.floor(Math.random() * 2);
-                                    const corrLatency = +(4 + Math.random() * 4).toFixed(1);
-                                    const corrColor = corrSig >= 4 ? '#22c55e' : '#f59e0b';
+                                    const corrSig = fiveGBars;
+                                    const corrLatency = fiveGLatency;
+                                    const corrColor = fiveGColor;
                                     return (
                                         <div className="absolute top-0 right-20 flex items-center gap-1 group/csig cursor-default">
                                             <div className="flex items-end gap-px">
@@ -254,7 +360,8 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                     </div>
                                     <div className="flex flex-col items-center ml-1">
                                         <span className="text-[7px] font-mono text-blue-400">{Math.min(chargingOccupied, chargingTotal)}</span>
-                                        <span className="text-[6px] text-slate-600">/{chargingTotal}</span>
+                                        <span className="text-[6px] text-slate-600">/{chargingTotal} bays</span>
+                                        {chargingFault > 0 && <span className="text-[6px] text-red-400">{chargingFault} fault</span>}
                                     </div>
                                 </div>
                                 {lanes.map((lane, idx) => {
@@ -303,7 +410,10 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                 const density = 65 + (i * 7) + Math.floor(Math.random() * 5);
                                 const blockId = `T${fingerNum}${i}`;
                                 const blockCranes = fingerYardCranes.filter(yc => yc.blockId === blockId);
-                                const dwellTime = +(2.2 + i * 0.4 + Math.random() * 1.2).toFixed(1);
+                                // Anchor per-block dwell to fleet avgDwellTime with block-index variation
+                                const dwellBase = data.containerFlow.avgDwellTime;
+                                const dwellOffset = (i - 2.5) * 0.35; // blocks 1-4 spread ±0.35h around average
+                                const dwellTime = +(dwellBase + dwellOffset).toFixed(1);
                                 const reeferCount = 8 + Math.floor(Math.random() * 18);
                                 const reeferTotal = 24 + i * 2;
                                 const borderColor = density > 85 ? '#ef4444' : density > 75 ? '#f59e0b' : '#06b6d4';
@@ -316,18 +426,12 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                         <div className="flex justify-between items-center mb-2">
                                             <span className="text-[10px] font-black text-slate-400 uppercase tracking-tight">YARD {blockId}</span>
                                             <div className="flex items-center gap-1.5">
-                                                {/* Yard 5G indicator */}
-                                                {(() => {
-                                                    const ySig = 3 + Math.floor(Math.random() * 2);
-                                                    const yColor = ySig >= 4 ? '#22c55e' : '#f59e0b';
-                                                    return (
-                                                        <div className="flex items-end gap-px">
-                                                            {[1,2,3,4].map(bar => (
-                                                                <div key={bar} className="w-[1.5px] rounded-sm" style={{ height: `${bar * 2}px`, backgroundColor: bar <= ySig ? yColor : '#334155' }} />
-                                                            ))}
-                                                        </div>
-                                                    );
-                                                })()}
+                                                {/* Yard 5G indicator — derived from infraHealth */}
+                                                <div className="flex items-end gap-px">
+                                                    {[1,2,3,4].map(bar => (
+                                                        <div key={bar} className="w-[1.5px] rounded-sm" style={{ height: `${bar * 2}px`, backgroundColor: bar <= fiveGBars ? fiveGColor : '#334155' }} />
+                                                    ))}
+                                                </div>
                                                 <div className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
                                             </div>
                                         </div>
@@ -448,6 +552,18 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                     operational: data.agvFleet.inMission,
                     total: data.agvFleet.total,
                     detail: `SOC ${data.agvFleet.avgBattery.toFixed(0)}%`,
+                    detailNode: (
+                      <div className="mt-0.5">
+                        <p className="text-[8px] text-slate-500 mb-1">SOC — Avg {data.agvFleet.avgBattery.toFixed(0)}%</p>
+                        <div className="flex h-1 rounded-full overflow-hidden w-full gap-px">
+                          <div className="bg-green-500 h-full" style={{ width: `${(data.agvFleet.socDistribution.high / data.agvFleet.total) * 100}%` }} />
+                          <div className="bg-cyan-400 h-full" style={{ width: `${(data.agvFleet.socDistribution.mid / data.agvFleet.total) * 100}%` }} />
+                          <div className="bg-amber-400 h-full" style={{ width: `${(data.agvFleet.socDistribution.low / data.agvFleet.total) * 100}%` }} />
+                          <div className="bg-red-500 h-full" style={{ width: `${(data.agvFleet.socDistribution.critical / data.agvFleet.total) * 100}%` }} />
+                        </div>
+                        {data.agvFleet.socDistribution.critical > 0 && <p className="text-[7px] text-red-400 mt-0.5">{data.agvFleet.socDistribution.critical} crit low</p>}
+                      </div>
+                    ),
                     color: data.agvFleet.inMission >= data.agvFleet.total * 0.7 ? STABLE : data.agvFleet.inMission >= data.agvFleet.total * 0.5 ? WARNING : CRITICAL,
                     icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>,
                   },
@@ -474,7 +590,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                             <span className="text-lg font-bold text-slate-100">{item.operational}</span>
                             <span className="text-[10px] text-slate-500">/ {item.total}</span>
                           </div>
-                          <p className="text-[10px] text-slate-500">{item.detail}</p>
+                          {item.detailNode ?? <p className="text-[10px] text-slate-500">{item.detail}</p>}
                         </div>
                         <div className="w-12 h-12 relative flex-shrink-0">
                           <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
@@ -544,12 +660,22 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
                     Operational Intelligence
                 </h3>
-                <p className="text-[10px] text-slate-300 leading-relaxed italic border-l-2 border-blue-500/50 pl-2">
-                    {isOperational
-                      ? `Sync lag detected between STS-${fingerNum}31 and AGV fleet. Recommend prioritizing T${fingerNum}2 for stacking.`
-                      : `${selectedTerminal} — future placement. No active data.`
-                    }
-                </p>
+                {isOperational ? (
+                  insightLoading || !fingerInsight ? (
+                    <div className="flex items-center gap-2 border-l-2 border-blue-500/30 pl-2">
+                      <span className="w-1 h-1 bg-blue-400 rounded-full animate-pulse" />
+                      <span className="text-[9px] text-slate-500 italic">Generating briefing for Finger {fingerNum}…</span>
+                    </div>
+                  ) : (
+                    <p className="text-[10px] text-slate-300 leading-relaxed italic border-l-2 border-blue-500/50 pl-2">
+                      {fingerInsight}
+                    </p>
+                  )
+                ) : (
+                  <p className="text-[10px] text-slate-500 italic border-l-2 border-slate-700 pl-2">
+                    {selectedTerminal} — future placement. No active data.
+                  </p>
+                )}
             </div>
 
             {/* Live Event Feed */}
@@ -631,6 +757,49 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                     <span className="text-slate-500">Events/s <span className="text-slate-300 font-mono font-bold">{Number(data.tosHealth.eventsPerSec).toLocaleString()}</span></span>
                 </div>
             </div>
+
+            {/* Gate Operations */}
+            {(() => {
+                const gateSub = data.tosHealth.subsystems.find(s => s.id === 'tos-gate');
+                const trucksPerHr = gateSub?.metric ?? 45;
+                const gateStatus = gateSub?.status ?? HealthStatus.STABLE;
+                const gateColor = gateStatus === HealthStatus.CRITICAL ? '#ef4444' : gateStatus === HealthStatus.WARNING ? '#f59e0b' : '#22c55e';
+                const lanesActive = Math.min(6, Math.round(trucksPerHr / 9));
+                const lanesTotal = 6;
+                // Appointment compliance inversely proportional to truck queue pressure
+                const apptCompliance = Math.min(99, Math.max(82, 98 - Math.max(0, trucksPerHr - 44) * 0.8));
+                return (
+                    <div className="glass-panel p-4 rounded-2xl">
+                        <div className="flex items-center justify-between mb-3">
+                            <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                                Gate Operations
+                            </h3>
+                            <span className="text-[7px] font-bold px-1.5 py-0.5 rounded-full border uppercase"
+                                style={{ color: gateColor, borderColor: gateColor + '40', backgroundColor: gateColor + '15' }}>
+                                {gateStatus === HealthStatus.CRITICAL ? 'CRITICAL' : gateStatus === HealthStatus.WARNING ? 'DEGRADED' : 'OK'}
+                            </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                            <div className="flex flex-col items-center bg-slate-900/40 rounded-lg p-2">
+                                <span className="text-base font-bold text-slate-100">{trucksPerHr}</span>
+                                <span className="text-[7px] text-slate-500 uppercase font-bold mt-0.5">Trucks/Hr</span>
+                            </div>
+                            <div className="flex flex-col items-center bg-slate-900/40 rounded-lg p-2">
+                                <div className="flex items-baseline gap-0.5">
+                                    <span className="text-base font-bold text-slate-100">{lanesActive}</span>
+                                    <span className="text-[8px] text-slate-500">/{lanesTotal}</span>
+                                </div>
+                                <span className="text-[7px] text-slate-500 uppercase font-bold mt-0.5">OCR Lanes</span>
+                            </div>
+                            <div className="flex flex-col items-center bg-slate-900/40 rounded-lg p-2">
+                                <span className={`text-base font-bold ${apptCompliance >= 95 ? 'text-green-400' : apptCompliance >= 88 ? 'text-amber-400' : 'text-red-400'}`}>{apptCompliance.toFixed(0)}%</span>
+                                <span className="text-[7px] text-slate-500 uppercase font-bold mt-0.5">Appt.</span>
+                            </div>
+                        </div>
+                    </div>
+                );
+            })()}
 
             {/* Quick Actions */}
             <div className="grid grid-cols-2 gap-3">
