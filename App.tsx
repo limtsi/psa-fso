@@ -9,6 +9,7 @@ import { AlertModal } from './components/AlertModal';
 import { AlertBanner } from './components/AlertBanner';
 import { AlertNotificationBadge } from './components/AlertNotificationBadge';
 import { SoundToggle } from './components/SoundToggle';
+import { AlertDrawer } from './components/AlertDrawer';
 import { useAlertSound } from './hooks/useAlertSound';
 
 const App: React.FC = () => {
@@ -17,6 +18,7 @@ const App: React.FC = () => {
   const [aiBriefing, setAiBriefing] = useState<string>("Initializing intelligence...");
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isAlertDrawerOpen, setIsAlertDrawerOpen] = useState(false);
 
   // Alert State Management
   const [acknowledgedAlerts, setAcknowledgedAlerts] = useState<Set<string>>(new Set());
@@ -146,6 +148,15 @@ const App: React.FC = () => {
         />
       )}
 
+      {/* Alert Drawer */}
+      <AlertDrawer
+        isOpen={isAlertDrawerOpen}
+        onClose={() => setIsAlertDrawerOpen(false)}
+        alerts={data?.activeAlerts || []}
+        onAcknowledge={handleAcknowledge}
+        onDismissWarning={handleDismissWarning}
+      />
+
       <div className="h-screen w-full flex flex-col p-4 md:p-6 bg-[#0c0f14] overflow-hidden">
       {/* Global Header */}
       <header className="flex flex-col md:flex-row items-center justify-between mb-8 gap-4">
@@ -182,7 +193,10 @@ const App: React.FC = () => {
             </div>
             
             {/* Alert Notification Badge */}
-            <AlertNotificationBadge count={infoAlerts.length} />
+            <AlertNotificationBadge 
+              count={infoAlerts.length} 
+              onClick={() => setIsAlertDrawerOpen(true)}
+            />
             
             {/* Sound Toggle */}
             <SoundToggle enabled={alertSoundEnabled} onToggle={toggleAlertSound} />
