@@ -48,13 +48,24 @@ export interface ServiceCategory {
   alerts: Alert[];
 }
 
+export enum AlertSeverity {
+  CRITICAL = 'critical',
+  WARNING = 'warning',
+  INFO = 'info'
+}
+
 export interface Alert {
   id: string;
-  timestamp: string;
+  timestamp: string;          // ISO 8601 timestamp for precise tracking
   category: string;
   message: string;
-  severity: 'high' | 'medium' | 'low';
-  status: 'active' | 'acknowledged';
+  severity: AlertSeverity;
+  status: 'active' | 'acknowledged' | 'dismissed';
+  acknowledgedAt?: Date;      // When alert was acknowledged
+  acknowledgedBy?: string;    // Operator ID/name
+  dismissedAt?: Date;         // For warning alerts that can be dismissed
+  autoEscalateAt?: Date;      // When alert should escalate if unacknowledged
+  relatedEquipment?: string;  // e.g. "STS-231", "AGV-042"
 }
 
 export interface TosSubsystem {

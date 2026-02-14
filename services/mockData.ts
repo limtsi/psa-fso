@@ -1,5 +1,5 @@
 
-import { HealthStatus, PortData, ServiceCategory, KpiMetric, Alert, AgvStatus, QuayCraneMetric, YardCraneMetric, TosHealth, TosSubsystem, ContainerFlow, InfraHealth, InfraNode, BerthSlot, OperationalEvent } from '../types';
+import { HealthStatus, PortData, ServiceCategory, KpiMetric, Alert, AlertSeverity, AgvStatus, QuayCraneMetric, YardCraneMetric, TosHealth, TosSubsystem, ContainerFlow, InfraHealth, InfraNode, BerthSlot, OperationalEvent } from '../types';
 
 const generateKpis = (categoryName: string): KpiMetric[] => {
   const kpis: KpiMetric[] = [];
@@ -54,10 +54,52 @@ export const fetchPortData = (): PortData => {
     { id: '5', name: 'OT/SCADA Systems', health: 95, kpis: generateKpis('OT/SCADA Systems'), alerts: [] },
   ];
 
+  // Generate realistic alerts with proper lifecycle tracking
+  const now = new Date();
   const alerts: Alert[] = [
-    { id: 'a1', timestamp: new Date().toLocaleTimeString(), category: 'Berth Operations', message: 'Vessel "MSC LEO" waiting time exceeding 3.5 hrs', severity: 'medium', status: 'active' },
-    { id: 'a2', timestamp: new Date().toLocaleTimeString(), category: 'Container Handling', message: 'AGV-042 communication loss in Yard Block 7', severity: 'high', status: 'active' },
+    {
+      id: 'a1',
+      timestamp: new Date(now.getTime() - 12 * 60000).toISOString(), // 12 minutes ago
+      category: 'Container Handling',
+      message: 'AGV-042 communication loss in Yard Block T23 - 5G signal degraded',
+      severity: AlertSeverity.CRITICAL,
+      status: 'active',
+      relatedEquipment: 'AGV-042',
+      autoEscalateAt: new Date(now.getTime() + 3 * 60000), // Escalate in 3 minutes if unacknowledged
+    },
+    {
+      id: 'a2',
+      timestamp: new Date(now.getTime() - 8 * 60000).toISOString(), // 8 minutes ago
+      category: 'Berth Operations',
+      message: 'Vessel "MSC LEO" waiting time exceeding SLA (3.5 hrs)',
+      severity: AlertSeverity.WARNING,
+      status: 'active',
+      relatedEquipment: 'Berth B24',
+    },
+    {
+      id: 'a3',
+      timestamp: new Date(now.getTime() - 5 * 60000).toISOString(), // 5 minutes ago
+      category: 'Equipment',
+      message: 'STS-231 GMPH below threshold (18.2 vs 22 target)',
+      severity: AlertSeverity.WARNING,
+      status: 'active',
+      relatedEquipment: 'STS-231',
+    },
   ];
+
+  // Randomly add a critical network alert (20% chance)
+  if (Math.random() > 0.8) {
+    alerts.unshift({
+      id: 'a-critical-network',
+      timestamp: new Date(now.getTime() - 2 * 60000).toISOString(), // 2 minutes ago
+      category: 'IT Infrastructure',
+      message: 'CRITICAL: 5G Core Network latency spike detected - 450ms (normal: <10ms)',
+      severity: AlertSeverity.CRITICAL,
+      status: 'active',
+      relatedEquipment: '5G Network',
+      autoEscalateAt: new Date(now.getTime() + 5 * 60000),
+    });
+  }
 
   const overallHealth = categories.reduce((acc, cat) => acc + cat.health, 0) / categories.length;
 
