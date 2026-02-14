@@ -2,7 +2,7 @@
 
 **Project:** PSA Port Command Center (Proof of Value)
 **Prepared for:** PSA Singapore
-**Version:** 1.0
+**Version:** 1.1
 **Date:** February 2026
 
 ---
@@ -23,13 +23,14 @@ The Executive Overview is arranged as a vertically scrolling grid with seven dis
 
 | Order | Section | Purpose |
 |-------|---------|---------|
-| 1 | Overall Port Health + Container Flow | At-a-glance health gauge and throughput metrics |
-| 2 | Terminal Operating System (GTOS) | Core TOS subsystem health monitoring |
-| 3 | Equipment Fleet Summary | STS cranes, ARMG cranes, AGV fleet status |
-| 4 | Digital Infrastructure | 5G, Event Broker, Edge Compute, SCADA, Data Centre |
-| 5 | Service KPIs (grouped by domain) | Detailed KPIs across five operational domains |
-| 6 | Active Alerts | Real-time high-severity incident feed |
+| 1 | Overall Port Health + 24-hour trend | At-a-glance health gauge with history area chart |
+| 2 | Container Flow stat cards | TEU, transshipment, dwell time, revenue risk — each with embedded mini-chart |
+| 3 | Terminal Operating System (GTOS) | Core TOS subsystem health monitoring |
+| 4 | Equipment Fleet Summary | STS cranes, ARMG cranes, AGV fleet status |
+| 5 | Digital Infrastructure | 5G, Event Broker, Edge Compute, SCADA, Data Centre |
+| 6 | Service KPIs (grouped by domain) | Detailed KPIs across five operational domains |
 | 7 | AI Intelligence Banner | LLM-generated shift briefing (top of page) |
+| — | Alert System (global) | Multi-tier: AlertModal (critical), AlertBanner (warning), AlertDrawer (all) — managed in App.tsx header |
 
 ---
 
@@ -37,7 +38,7 @@ The Executive Overview is arranged as a vertically scrolling grid with seven dis
 
 ### 3.1 Overall Port Health + Container Flow
 
-**Port Health Gauge** (left column)
+**Port Health Gauge** (left column, top)
 
 A half-donut radial gauge showing the weighted average health across all five service categories. The gauge colour shifts based on thresholds:
 
@@ -49,26 +50,26 @@ A half-donut radial gauge showing the weighted average health across all five se
 
 **How health is calculated:** Each of the five service categories (Berth Operations, Container Handling, Terminal Operations, IT Infrastructure, OT/SCADA) carries a health score (0–100). The overall port health is the arithmetic mean of these five scores.
 
-**Container Flow Cards** (right column, top row)
+**24-Hour Port Health Area Chart** (left column, below gauge)
 
-| Card | Metric | Simulated Range | Description |
-|------|--------|-----------------|-------------|
-| Daily TEU | TEU count | 108,000–120,000 | Total Twenty-Foot Equivalent Units processed today, shown against a daily target of 120,000 TEU. Progress bar indicates percentage of target achieved. |
-| Transshipment | Percentage | 82–88% | Proportion of daily TEU that is transshipment cargo (containers transferred between vessels without leaving port). Reflects PSA Singapore's role as a global transshipment hub. |
-| Avg Dwell Time | Hours | 2.8–4.2h | Average time a container spends in the yard. Colour-coded against a 3.5-hour target: green if at or below target, amber if above. |
-| Revenue Risk | USD | $125k–$175k | Estimated financial impact from current operational delays and vessel queue, shown alongside the count of vessels waiting for berth. |
+A 100px tall area chart plotted below the gauge, showing the full 24-hour health history. Two amber dashed reference lines are drawn at 90% (stable threshold) and 80% (critical threshold). The Y-axis spans 60–100%. Colour matches the gradient fill of the gauge. History is a random-walk series anchored to the current health value (`PortData.healthHistory`, 24 data points at hourly intervals).
 
-**Container Split** (right column, bottom-left)
+**Container Flow — Stat Card Grid** (right column, 2×2 grid)
 
-A proportional bar breakdown of daily TEU by flow type:
+Four stat cards, each with a large primary value, accent icon, trend indicator, and an embedded mini-chart that shows 24-hour history. Each card uses a different chart type optimised for the metric:
 
-- **Transshipment** (~85%) — containers moving vessel-to-vessel
-- **Import** (~7%) — containers discharged for local delivery
-- **Export** (~8%) — containers loaded for outbound shipment
+| Card | Metric | Simulated Range | Chart Type | Target / Reference |
+|------|--------|-----------------|------------|-------------------|
+| Daily TEU | TEU count | 108,000–120,000 | Bar chart (8 bars, sampled every 3hrs) | 120k TEU/day — amber dashed reference line |
+| Transshipment | Percentage | 82–88% | Area chart with gradient fill | No reference line — trend context only |
+| Avg Dwell Time | Hours | 2.8–4.2h | Area chart with gradient fill | 3.5h target — amber dashed reference line |
+| Revenue Risk | USD | $125k–$175k | Area chart with gradient fill | No reference line — trend context only |
 
-**Hourly TEU Throughput Chart** (right column, bottom-right)
+**X-axis time labels** on all mini-charts use a compact formatter: `"00:00" → "0hr"`, `"06:00" → "6hrs"`, `"12:00" → "12hrs"`, `"18:00" → "18hrs"`. Only these four tick marks are shown.
 
-A bar chart showing actual TEU moved per hour over the last 8 hours, with a dashed amber reference line at the 5,000 TEU/hour target. This chart updates dynamically on each 30-second refresh cycle.
+**Accent colours per card:** Daily TEU (blue `#3b82f6`), Transshipment (cyan `#06b6d4`), Avg Dwell Time (amber `#f59e0b`), Revenue Risk (rose `#f43f5e`).
+
+**History data:** Generated by `makeHistory()` in `services/mockData.ts` — a 24-point random walk anchored to the current value. Stored as `{ time: string; value: number }[]` on `ContainerFlow.teuHistory`, `transshipHistory`, and `dwellHistory`; and `PortData.revenueHistory`.
 
 ---
 
@@ -105,9 +106,20 @@ A compact four-card strip providing fleet-level availability at a glance. Each c
 | Card | What It Shows | Simulated Values | Detail Metric |
 |------|--------------|------------------|---------------|
 | STS Cranes | Ship-to-Shore quay cranes currently operational (not in CRITICAL state) | 28–32 / 32 total | Average GMPH (Gross Moves Per Hour) across the fleet |
-| ARMG Cranes | Automated Rail-Mounted Gantry yard cranes operational | 14–16 / 16 total | Yard automation status |
-| AGV Fleet | Automated Guided Vehicles currently in mission | 112–122 / 150 total | Average State of Charge (SOC) across the fleet |
+| ARMG Cranes | Automated Rail-Mounted Gantry yard cranes operational | 14–16 / 16 total | Average MPH (Moves Per Hour) across the ARMG fleet |
+| AGV Fleet | Automated Guided Vehicles currently in mission | 112–122 / 150 total | SOC distribution bar (4 buckets) + average SOC% |
 | Charging | AGVs currently at charging stations | 22–27 / 150 total | Count of idle AGVs (not in mission, not charging) |
+
+**AGV SOC Distribution:** The AGV card includes a `detailNode` — a 4-segment mini colour bar showing fleet battery state distribution:
+
+| Bucket | Colour | SOC Range | Meaning |
+|--------|--------|-----------|---------|
+| High | Green | ≥80% | Optimal — ready for long missions |
+| Mid | Cyan | 50–79% | Adequate — normal operations |
+| Low | Amber | 25–49% | Low — prioritise charging |
+| Critical | Red | <25% | Urgent — route to charger immediately |
+
+Segment widths are proportional to the count in each bucket. Total across all four buckets always equals 150 (the fleet total).
 
 **How fleet counts are derived:**
 - STS and ARMG operational counts are calculated by filtering the individual crane metrics array, excluding any crane in CRITICAL status
@@ -154,15 +166,25 @@ KPIs are organised into five columns, one per service domain. Each column has a 
 
 ---
 
-### 3.6 Active Alerts
+### 3.6 Alert System (Global — managed in App.tsx)
 
-A table of currently active high-severity alerts, each showing:
-- Severity icon (red for high, amber for medium)
-- Alert message describing the incident
-- Category and timestamp
-- Acknowledge action button
+Alerts are no longer rendered as a static table inside the Executive Dashboard. They are handled by a multi-tier global alert system layered in `App.tsx`, visible from both dashboard views:
 
-Alerts are generated from simulated incident scenarios such as vessel waiting time exceedances and AGV communication losses.
+| Component | Trigger | Behaviour |
+|-----------|---------|-----------|
+| **AlertModal** | Any unacknowledged CRITICAL alert | Full-screen modal with pulsing red border; requires two-click confirmation to acknowledge |
+| **AlertBanner** | Undismissed WARNING alerts | Amber strip below the AI intelligence banner; auto-reappears after 5 minutes if not resolved |
+| **AlertDrawer** | Bell icon click | Slide-out panel listing all alerts with severity filter tabs; supports acknowledge and dismiss |
+| **AlertNotificationBadge** | Header bell icon | Shows unread count; turns red when unacknowledged critical alerts exist |
+| **SoundToggle** | Header button | Mute/unmute alert tones — critical: 880Hz repeating, warning: 440Hz single |
+
+**Alert lifecycle fields** (`Alert` type in `types.ts`):
+- `status`: `'active'` | `'acknowledged'` | `'dismissed'`
+- `acknowledgedAt`, `acknowledgedBy`: set when operator acknowledges
+- `autoEscalateAt`: Date after which unacknowledged critical alerts re-escalate
+- `relatedEquipment`: Equipment ID linked to the alert (used for visual highlighting in Operations Command)
+
+Acknowledged alerts persist to `sessionStorage`; sound preference persists to `localStorage`.
 
 ---
 

@@ -2,7 +2,7 @@
 
 **Project:** PSA Port Command Center (Proof of Value)
 **Prepared for:** PSA Singapore
-**Version:** 1.0
+**Version:** 1.1
 **Date:** February 2026
 
 ---
@@ -23,11 +23,12 @@ The Operations Command is arranged as a two-column layout with a sub-header:
 
 | Area | Section | Purpose |
 |------|---------|---------|
-| Sub-header | Finger Selector + Shift Context | Switch between Tuas Fingers 1–4; shows current shift and time remaining |
+| Sub-header row 1 | Finger Selector + Shift Context | Switch between Tuas Fingers 1–4; shows current shift and time remaining |
+| Sub-header row 2 | Mini KPI Strip | Port-level Daily TEU, Revenue Risk, Port Health at a glance |
 | Left (9 cols) | Glass Table Automation Map | Visual schematic of berths → STS cranes → AGV corridor → yard blocks |
-| Left (below map) | Equipment Fleet Strip | Per-finger STS/ARMG/AGV/Charging stats with donut rings |
+| Left (below map) | Equipment Fleet Strip | Per-finger STS/ARMG/AGV/Charging stats with donut rings and SOC distribution |
 | Left (below fleet) | Digital Infrastructure Strip | 6 infrastructure nodes with status and metrics |
-| Right (3 cols) | Sidebar Diagnostics | AI insight, live event feed, GTOS health, quick actions |
+| Right (3 cols) | Sidebar Diagnostics | AI insight, live event feed, GTOS health, gate operations, quick actions |
 
 ---
 
@@ -52,6 +53,18 @@ The right side of the sub-header displays real-time shift information computed f
 | Time Remaining | Hours and minutes until shift handover |
 
 PSA Tuas operates three 8-hour shifts per day. The shift label, colour, and countdown update automatically based on the current time.
+
+### 3.3 Mini KPI Strip (second row of sub-header)
+
+A second row below the finger selector provides at-a-glance port-level context without leaving the Ops view. Three status pills are displayed:
+
+| Pill | Source | Display |
+|------|--------|---------|
+| Daily TEU | `data.containerFlow.dailyTeu` | "XXX,XXX / 120K TEU" with a slim progress bar, blue accent |
+| Revenue Risk | `data.revenueImpact` | "$XXX,XXX revenue risk" with a rose/amber accent depending on magnitude |
+| Port Health | `data.overallHealth` | "XX.X% Port Health" with a green/amber/red colour based on threshold |
+
+This strip ensures operators monitoring granular equipment data can immediately see whether overall port health or revenue risk has changed, without switching to the Executive view.
 
 ---
 
@@ -87,6 +100,15 @@ A horizontal strip of four berth slots (one per yard block position), showing:
 
 **Cargo progress bar colour:** Blue (0–40%), Cyan (40–80%), Green (80–100%)
 
+**SLA Risk and Breach Indicators:** For occupied berths, two levels of urgency are automatically detected based on cargo progress vs. time remaining to ETD:
+
+| Condition | Badge | Visual Treatment | Logic |
+|-----------|-------|-----------------|-------|
+| SLA Risk | `SLA RISK` amber badge | Amber text + warning icon | `cargoProgress < 40%` AND `hoursToEtd < 5` |
+| SLA Breach | `SLA BREACH` red badge | Animated red border (pulse), red text | `cargoProgress < 20%` AND `hoursToEtd < 3` |
+
+These indicators help shift supervisors proactively identify vessels at risk of missing departure windows before intervention is no longer possible.
+
 **Berth naming convention:** `B[Finger][Position]` — e.g., B21 through B24 for Finger 2, B31 through B34 for Finger 3. Each berth maps to one yard block position.
 
 ---
@@ -103,7 +125,25 @@ Grouped by yard block, four STS cranes per block (16 total per finger). Each cra
 | Vessel Name | Displayed above each block group |
 | Hover Tooltip | Shows GMPH and availability percentage |
 
-**5G connectivity indicator:** Each block group has a signal-strength icon (4 bars) in the top-right corner showing the 5G network status for that zone. Hover reveals latency in milliseconds. Green = strong (4 bars, <8ms), Amber = moderate (3 bars).
+**5G connectivity indicator:** Each block group has a signal-strength icon in the top-right corner showing the 5G network status for that zone (sourced from `data.infraHealth.nodes.find(n => n.id === 'infra-5g')`). Hover reveals latency in milliseconds. Bar count and colour are status-driven:
+
+| 5G Node Status | Bars Shown | Colour |
+|----------------|-----------|--------|
+| STABLE | 4 bars | Green `#22c55e` |
+| WARNING | 2 bars | Amber `#f59e0b` |
+| CRITICAL | 1 bar | Red `#ef4444` |
+
+This ensures the 5G indicator is always consistent with the Digital Infrastructure panel — previously it used independent random values.
+
+**GMPH target colour coding:** Each crane card's GMPH value is coloured based on its proximity to the 30 GMPH target, with a "TGT:30" reference label:
+
+| GMPH Range | Colour | Status |
+|-----------|--------|--------|
+| ≥ 30 | Green `#22c55e` | At or above target |
+| 25–29.9 | Amber `#f59e0b` | Below target, within tolerance |
+| < 25 | Red `#ef4444` | Significantly below target |
+
+**Alert-linked equipment highlighting:** When an active alert has a `relatedEquipment` ID matching a crane's ID, that crane card receives a red border glow effect. This creates a direct visual link between the multi-tier alert system and the glass table equipment view.
 
 **Crane naming convention:** `STS-[Finger][Block][Crane]` — 4 cranes per block, 4 blocks per finger. STS-211 through STS-214 = Finger 2, Block 1, Cranes 1–4.
 
@@ -127,6 +167,8 @@ A horizontally animated corridor showing Automated Guided Vehicles moving betwee
 **AGV animation:** Vehicles animate continuously using CSS keyframes (`driveIn` for inbound left-to-right, `driveOut` for outbound right-to-left). Speed and start delay are randomised per AGV.
 
 **AGV density logic:** The number of AGVs per lane is derived from `data.agvFleet.inMission / data.agvFleet.total`, scaled to a maximum of 4 per lane with slight random variation.
+
+**AGV alert banner:** When any active alert has a `relatedEquipment` ID starting with `AGV-`, a `⚠ AGV ALERT` banner appears across the corridor with a pulsing red border overlay. This flags fleet-wide AGV issues directly on the glass table without requiring the operator to open the alert drawer.
 
 **AGV naming convention:** `AGV-[3-digit sequential]` — e.g., AGV-001, AGV-042. AGVs are not tied to specific blocks or fingers; they move freely across the terminal.
 
@@ -174,6 +216,8 @@ Four yard blocks per finger (T21–T24 for Finger 2, T31–T34 for Finger 3), ea
 | 3.0–4.0h | Amber | Elevated — review stacking plan |
 | > 4.0h | Red | Excessive — action required |
 
+**Dwell time anchoring:** Per-block dwell times are derived from `data.containerFlow.avgDwellTime` using a linear offset (`(blockIndex - 2.5) × 0.35h`), so Block 1 (entrance) shows a shorter dwell time and Block 4 (furthest) a longer one. This reflects reality — containers near the entrance turn over faster. The values are always consistent with the Executive Dashboard's avg dwell time figure.
+
 **Reefer monitoring:** Displays the count of occupied reefer plugs versus total available, with a mini progress bar. Reefer containers require continuous power for temperature control; this metric helps prevent plug shortages.
 
 **ARMG crane status:** Each crane shows a status dot (green = STABLE, amber = WARNING, red = CRITICAL), the crane sequence number, and current moves per hour. Hover reveals availability percentage.
@@ -202,9 +246,13 @@ Below the glass table, a four-card strip provides per-finger equipment summary w
 | Card | Numerator | Denominator | Detail Metric | Ring Colour Logic |
 |------|-----------|-------------|---------------|-------------------|
 | STS Cranes | Operational (non-CRITICAL) cranes on this finger | Total cranes on this finger | Average GMPH across this finger's fleet | ≥85% green, ≥70% amber, <70% red |
-| ARMG Cranes | Operational (non-CRITICAL) cranes on this finger | Total cranes on this finger | Average MPH across this finger's fleet | ≥85% green, ≥70% amber, <70% red |
-| AGV Fleet | AGVs currently in mission | Total AGV fleet | Average SOC (State of Charge) | ≥70% green, ≥50% amber, <50% red |
+| ARMG Cranes | Operational (non-CRITICAL) cranes on this finger | Total cranes on this finger | Average MPH (Moves Per Hour) across this finger's ARMG fleet | ≥85% green, ≥70% amber, <70% red |
+| AGV Fleet | AGVs currently in mission | Total AGV fleet | SOC distribution bar + average SOC% | ≥70% green, ≥50% amber, <50% red |
 | Charging | AGVs currently charging | Total AGV fleet | Count of idle AGVs | Always blue (informational) |
+
+**AGV SOC Distribution:** The AGV fleet card includes a 4-segment mini colour bar showing fleet battery state distribution (same design as the Executive Dashboard). Segment widths are proportional to the count in each bucket (high/mid/low/critical). This surfaces battery fleet risk without opening the full AGV management view.
+
+**Note on charging counter:** `data.agvFleet.charging` represents total AGVs at or queued for chargers, which may exceed 18 (the physical bay count). The display shows `Math.min(charging, 18)` bays occupied on the visual bay grid, while the raw count is shown as a text figure alongside a fault indicator if any charging faults are detected.
 
 **Key difference from Executive Dashboard:** STS and ARMG counts are **per-finger** (filtered by the selected Tuas Finger), while AGV data is **fleet-wide** since AGVs move freely across fingers.
 
@@ -233,12 +281,27 @@ The right column (3 of 12 grid columns) contains four stacked panels:
 
 ### 7.1 Operational Intelligence (AI Insight)
 
-A compact card with a blue-tinted border displaying a short AI-generated recommendation for the selected finger. In the current PoV, this is a template-based message identifying synchronisation issues between STS cranes and the AGV fleet.
+A compact card with a blue-tinted border displaying a live AI-generated recommendation specific to the currently selected Tuas Finger. The briefing is produced by **`getFingerBriefing()`** in `ollamaService.ts`, which calls the local Ollama REST API (`http://localhost:11434/api/generate`, model `qwen3:8b`) with finger-specific operational context.
 
-In a production deployment, this would be powered by the Ollama LLM (or cloud equivalent) analysing real-time metrics to provide:
-- Equipment coordination recommendations
-- Predictive maintenance alerts
-- AGV routing optimisation suggestions
+**Context fed to the model for each request:**
+
+| Context Element | Source |
+|-----------------|--------|
+| STS crane count and critical count | `data.quayCranes` filtered by selected finger |
+| Average GMPH for the finger | Computed from filtered STS cranes |
+| AGV in-mission ratio and avg SOC | `data.agvFleet` (fleet-wide) |
+| Yard block densities (T[F]1–T[F]4) | Derived from finger + block index |
+| Active alerts for this finger | `data.activeAlerts` filtered by `relatedEquipment` |
+| Overall port health | `data.overallHealth` |
+
+The prompt instructs the model to respond with **one direct operational recommendation in 25 words or fewer** — no preamble. A 500ms debounce prevents excessive API calls when rapidly switching fingers.
+
+**States displayed:**
+- Loading state: "Getting finger insight…" with animated dots while Ollama processes
+- Error/unavailable: "Operational intelligence unavailable. Ensure Ollama is running."
+- Success: The model's trimmed one-sentence recommendation
+
+The briefing updates whenever the selected finger or the underlying data changes.
 
 ### 7.2 Live Event Feed
 
@@ -282,7 +345,19 @@ Displays the five Terminal Operating System subsystems with their live metrics, 
 
 Each subsystem shows: status dot with glow, name, metric value with unit, and metric label. The panel header includes a GTOS icon, overall status badge, and footer with uptime and events/sec totals.
 
-### 7.4 Quick Actions
+### 7.4 Gate Operations Panel
+
+A compact panel below the GTOS Health sidebar, providing a focused view of terminal gate throughput derived from the `tos-gate` GTOS subsystem:
+
+| Metric | Source | Description |
+|--------|--------|-------------|
+| Trucks / Hr | `tos-gate.metric` | External prime movers entering/exiting (simulated: 38–52/hr) |
+| OCR Lanes Active | `Math.min(6, Math.round(trucksPerHr / 9))` | Number of Optical Character Recognition lanes processing vehicles (max 6) |
+| Appointment Compliance | Derived from status | Green ≥92%, Amber ≥85%, Red <85% |
+
+The panel's border colour matches the `tos-gate` subsystem status (green/amber/red), maintaining consistency with the GTOS health panel above it.
+
+### 7.5 Quick Actions (Placeholder)
 
 A 2×2 grid of action buttons for common operational commands:
 
@@ -307,10 +382,16 @@ Small signal-strength bar indicators are placed throughout the glass table to vi
 | AGV transport corridor | Header area, right side | "Corridor" + latency in ms |
 | Yard storage blocks | Header row, next to status dot | (Signal bars only, no tooltip) |
 
-**Signal strength display:**
-- 4 ascending bars, each coloured green (4/4 bars = strong) or amber (3/4 bars = moderate)
-- Inactive bars shown in dark grey
-- "5G" label next to the bars (on STS and corridor indicators)
+**Signal strength display** (data-driven from `infraHealth`, not independently randomised):
+
+| `infra-5g` Node Status | Bars Shown | Bar Colour | Inactive Bar Colour |
+|------------------------|-----------|-----------|---------------------|
+| STABLE | 4 / 4 | Green `#22c55e` | Dark grey |
+| WARNING | 2 / 4 | Amber `#f59e0b` | Dark grey |
+| CRITICAL | 1 / 4 | Red `#ef4444` | Dark grey |
+| UNKNOWN | 4 / 4 | Green (default) | Dark grey |
+
+All 5G indicators across the glass table (STS block groups, AGV corridor, yard blocks) derive from the same single `infra-5g` node, so they are always mutually consistent. The "5G" text label and latency tooltip (hover) are shown on STS and corridor indicators.
 
 This reflects PSA Tuas Port's Singtel/Ericsson private 5G network that connects all AGVs, cranes, and sensors with a target latency below 10ms.
 
@@ -345,14 +426,14 @@ The Operations Command dashboard was designed to complement the Executive Overvi
 
 | Executive Panel | Operations Equivalent | Key Difference |
 |----------------|----------------------|----------------|
-| Overall Port Health gauge | — (not shown) | Ops focuses on per-finger detail, not aggregate health |
-| Container Flow (TEU, dwell, hourly chart) | Berth cargo progress + yard dwell time | Per-berth and per-block granularity |
-| TOS (GTOS) Health | Sidebar GTOS Health panel | Same subsystems, vertical layout |
-| Equipment Fleet Summary | Fleet strip with donut rings | STS/ARMG filtered per-finger; AGV fleet-wide |
-| Digital Infrastructure | Infrastructure health strip | Same 6 nodes, compact format |
+| Overall Port Health gauge + 24h chart | Mini KPI strip (Port Health pill) | Ops shows current value only; full history in Executive |
+| Container Flow stat cards | Berth cargo progress + yard dwell time + mini KPI strip | Per-berth and per-block granularity; TEU/Revenue Risk in sub-header strip |
+| TOS (GTOS) Health | Sidebar GTOS Health panel + Gate Ops panel | Same subsystems; Gate Ops separately highlighted in Ops sidebar |
+| Equipment Fleet Summary (with AGV SOC distribution) | Fleet strip with donut rings + AGV SOC bar | STS/ARMG filtered per-finger; AGV fleet-wide; same SOC distribution visual |
+| Digital Infrastructure | Infrastructure health strip | Same 6 nodes, compact format; same status data source |
 | Service KPIs (5 domains) | — (not shown) | KPIs are an executive concern; ops has event feed instead |
-| Active Alerts | Live Event Feed | Ops shows granular EDA events, not just high-severity alerts |
-| AI Intelligence Banner | Compact AI Insight card | Shorter, per-finger recommendation |
+| Multi-tier Alert System (AlertModal/Banner/Drawer) | Alert glow on STS cards + AGV corridor banner | Ops shows alert-linked equipment visually on the glass table |
+| AI Intelligence Banner | Compact AI Insight card | Ops version is per-finger (calls `getFingerBriefing()`); Executive is port-wide |
 
 ---
 
