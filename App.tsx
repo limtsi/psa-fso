@@ -7,6 +7,9 @@ import { ExecutiveDashboard } from './components/ExecutiveDashboard';
 import { OperationsCommand } from './components/OperationsCommand';
 import { AlertModal } from './components/AlertModal';
 import { AlertBanner } from './components/AlertBanner';
+import { AlertNotificationBadge } from './components/AlertNotificationBadge';
+import { SoundToggle } from './components/SoundToggle';
+import { useAlertSound } from './hooks/useAlertSound';
 
 const App: React.FC = () => {
   const [data, setData] = useState<PortData | null>(null);
@@ -124,6 +127,13 @@ const App: React.FC = () => {
     a => a.severity === AlertSeverity.INFO
   ) || [];
 
+  // Alert sound effect
+  useAlertSound({
+    enabled: alertSoundEnabled,
+    criticalAlerts,
+    warningAlerts,
+  });
+
   if (!data) return <div className="h-screen w-full flex items-center justify-center text-blue-500 font-bold text-xl animate-pulse">PSA PORT COMMAND CENTER LOADING...</div>;
 
   return (
@@ -170,6 +180,13 @@ const App: React.FC = () => {
                 <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Last Refresh</p>
                 <p className="text-sm font-mono text-slate-300">{lastRefresh.toLocaleTimeString()}</p>
             </div>
+            
+            {/* Alert Notification Badge */}
+            <AlertNotificationBadge count={infoAlerts.length} />
+            
+            {/* Sound Toggle */}
+            <SoundToggle enabled={alertSoundEnabled} onToggle={toggleAlertSound} />
+            
             <button 
                 onClick={refreshData}
                 disabled={isRefreshing}
