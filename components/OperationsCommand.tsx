@@ -169,7 +169,12 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                         </div>
                     </div>
 
-                    {/* AGV Transport Corridor: 2 inbound lanes (L→R) + 2 outbound lanes (R→L) */}
+                    {/* AGV TRANSPORT CORRIDOR & CHARGING */}
+                    <div className="flex flex-col gap-2">
+                        <div className="flex justify-between items-center px-2">
+                            <h4 className="text-[10px] font-black text-amber-400 uppercase tracking-widest">AGV Transport Corridor & Charging</h4>
+                            <span className="text-[9px] text-slate-500">Function: Quay ↔ Yard Transfer</span>
+                        </div>
                     {(() => {
                         const utilization = data.agvFleet.inMission / data.agvFleet.total;
                         const lanes = [
@@ -185,10 +190,10 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                         const chargingFault = Math.floor(Math.random() * 2);
                         const chargingAvailable = chargingTotal - Math.min(chargingOccupied, chargingTotal) - chargingFault;
                         return (
-                            <div className="relative mb-6 overflow-hidden" style={{ height: '150px' }}>
-                                <div className="absolute top-0 left-1/2 -translate-x-1/2 text-[9px] text-slate-600 font-mono tracking-widest flex items-center gap-3">
+                            <div className="relative mb-4 overflow-hidden" style={{ height: '150px' }}>
+                                <div className="absolute top-0 left-1/2 -translate-x-1/2 text-[8px] text-slate-600 font-mono tracking-widest flex items-center gap-3">
                                     <span>ENTRANCE (Block 1)</span>
-                                    <span>{'←'} AGV TRANSPORT CORRIDOR {'→'}</span>
+                                    <span>{'←'} {'→'}</span>
                                     <span>(Block 4)</span>
                                 </div>
                                 {/* Divider between inbound and outbound */}
@@ -285,6 +290,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                             </div>
                         );
                     })()}
+                    </div>
 
                     {/* YARD STORAGE & LOGISTICS SECTION */}
                     <div className="flex flex-col gap-2">
@@ -406,7 +412,11 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                 </div>
             </div>
 
-            {/* Automation Status Strip — per-finger stats with donut rings */}
+            {/* Equipment Fleet Summary */}
+            <div className="flex justify-between items-center px-2 mb-2">
+                <h4 className="text-[10px] font-black text-green-400 uppercase tracking-widest">Equipment Fleet Summary</h4>
+                <span className="text-[9px] text-slate-500">Finger {fingerNum} Performance</span>
+            </div>
             {(() => {
                 const stsOp = fingerQuayCranes.filter(c => c.status !== HealthStatus.CRITICAL).length;
                 const stsTotal = fingerQuayCranes.length;
@@ -488,16 +498,10 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
             })()}
 
             {/* Digital Infrastructure Health Strip */}
-            <div className="glass-panel rounded-xl p-3">
-                <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                        <div className="p-1 bg-violet-500/10 text-violet-400 rounded">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
-                        </div>
-                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Digital Infrastructure</span>
-                    </div>
-                    <span
-                        className="text-[7px] font-bold uppercase px-1.5 py-0.5 rounded-full border"
+            <div className="flex justify-between items-center px-2 mb-2">
+                <h4 className="text-[10px] font-black text-violet-400 uppercase tracking-widest">Digital Infrastructure</h4>
+                <span
+                    className="text-[7px] font-bold uppercase px-1.5 py-0.5 rounded-full border"
                         style={{
                             color: data.infraHealth.overallStatus === HealthStatus.CRITICAL ? '#ef4444' : data.infraHealth.overallStatus === HealthStatus.WARNING ? '#f59e0b' : '#22c55e',
                             borderColor: (data.infraHealth.overallStatus === HealthStatus.CRITICAL ? '#ef4444' : data.infraHealth.overallStatus === HealthStatus.WARNING ? '#f59e0b' : '#22c55e') + '40',
@@ -506,7 +510,8 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                     >
                         {data.infraHealth.overallStatus === HealthStatus.CRITICAL ? 'CRITICAL' : data.infraHealth.overallStatus === HealthStatus.WARNING ? 'DEGRADED' : 'OK'}
                     </span>
-                </div>
+            </div>
+            <div className="glass-panel rounded-xl p-3">
                 <div className="grid grid-cols-6 gap-2">
                     {data.infraHealth.nodes.map(node => {
                         const color = node.status === HealthStatus.CRITICAL ? '#ef4444' : node.status === HealthStatus.WARNING ? '#f59e0b' : '#22c55e';
