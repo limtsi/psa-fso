@@ -145,8 +145,12 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                         ];
                         const baseSpeeds = [8, 10, 9, 11];
                         let agvSeq = 1;
+                        const chargingTotal = 18;
+                        const chargingOccupied = data.agvFleet.charging;
+                        const chargingFault = Math.floor(Math.random() * 2);
+                        const chargingAvailable = chargingTotal - Math.min(chargingOccupied, chargingTotal) - chargingFault;
                         return (
-                            <div className="relative my-2 overflow-hidden" style={{ height: '110px' }}>
+                            <div className="relative my-2 overflow-hidden" style={{ height: '130px' }}>
                                 <div className="absolute top-0 left-1/2 -translate-x-1/2 text-[9px] text-slate-600 font-mono tracking-widest flex items-center gap-3">
                                     <span>ENTRANCE (Block 1)</span>
                                     <span>{'←'} AGV TRANSPORT CORRIDOR {'→'}</span>
@@ -156,6 +160,44 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                 <div className="absolute left-0 w-full border-t border-dashed border-slate-700" style={{ top: '57px' }} />
                                 <div className="absolute right-2 text-[7px] text-slate-700 font-mono" style={{ top: '14px' }}>INBOUND →</div>
                                 <div className="absolute right-2 text-[7px] text-slate-700 font-mono" style={{ top: '62px' }}>← OUTBOUND</div>
+
+                                {/* Charging Station Cluster — near entrance */}
+                                <div className="absolute left-0 bottom-0 flex items-end gap-1" style={{ zIndex: 10 }}>
+                                    <div className="flex flex-col items-center gap-0.5">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-blue-400"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                                        <span className="text-[7px] text-slate-500 font-bold uppercase">Charging</span>
+                                    </div>
+                                    <div className="flex gap-px">
+                                        {Array.from({ length: 9 }, (_, i) => {
+                                            const isFault = i < chargingFault;
+                                            const isOccupied = !isFault && i < chargingFault + Math.min(chargingOccupied, chargingTotal) / 2;
+                                            const color = isFault ? '#ef4444' : isOccupied ? '#3b82f6' : '#334155';
+                                            return (
+                                                <div key={`cs-top-${i}`} className="w-3 h-4 rounded-t-sm border border-slate-700/50" style={{ backgroundColor: color + '40', borderBottomColor: color }}>
+                                                    {isOccupied && <div className="w-full h-0.5 mt-1 rounded" style={{ backgroundColor: color }} />}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                    <div className="flex gap-px">
+                                        {Array.from({ length: 9 }, (_, i) => {
+                                            const offset = 9;
+                                            const idx = offset + i;
+                                            const isFault = false;
+                                            const isOccupied = idx < chargingFault + Math.min(chargingOccupied, chargingTotal);
+                                            const color = isFault ? '#ef4444' : isOccupied ? '#3b82f6' : '#334155';
+                                            return (
+                                                <div key={`cs-bot-${i}`} className="w-3 h-4 rounded-t-sm border border-slate-700/50" style={{ backgroundColor: color + '40', borderBottomColor: color }}>
+                                                    {isOccupied && <div className="w-full h-0.5 mt-1 rounded" style={{ backgroundColor: color }} />}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                    <div className="flex flex-col items-center ml-1">
+                                        <span className="text-[7px] font-mono text-blue-400">{Math.min(chargingOccupied, chargingTotal)}</span>
+                                        <span className="text-[6px] text-slate-600">/{chargingTotal}</span>
+                                    </div>
+                                </div>
                                 {lanes.map((lane, idx) => {
                                     const laneY = 18 + idx * 22;
                                     const maxAgvs = Math.round(utilization * 4);
