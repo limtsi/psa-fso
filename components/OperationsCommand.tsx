@@ -4,6 +4,105 @@ import { PortData, HealthStatus, YardCraneMetric, BerthSlot, OperationalEvent } 
 import { Icons, COLORS } from '../constants';
 import { getFingerBriefing } from '../ollamaService';
 
+// ── AGV State-Machine Animation ─────────────────────────────────────────────
+// Block target positions as % of corridor width (Block 1 = entrance, Block 4 = far end)
+const BLOCK_LEFT_PCT = [22, 42, 62, 82];
+
+interface AGVUnitProps {
+  agvId: string;
+  inLaneY: number;    // top px while inbound (blue lane)
+  outLaneY: number;   // top px while outbound (amber lane)
+  inColor: string;
+  outColor: string;
+  initialDelay: number;
+}
+
+const AGVUnit: React.FC<AGVUnitProps> = ({ agvId, inLaneY, outLaneY, inColor, outColor, initialDelay }) => {
+  const [leftPct, setLeftPct]         = useState<number>(-8);
+  const [topPx, setTopPx]             = useState<number>(inLaneY);
+  const [bgColor, setBgColor]         = useState<string>(inColor);
+  const [isDwelling, setIsDwelling]   = useState<boolean>(false);
+  const [leftTransMs, setLeftTransMs] = useState<number>(0);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  useEffect(() => {
+    const run = () => {
+      timers.current = []; // all previous cycle timers have already fired
+
+      const destIdx  = Math.floor(Math.random() * 4);
+      const destLeft = BLOCK_LEFT_PCT[destIdx];
+      const travelMs = Math.round((destLeft + 8) * 65); // ~65 ms per % of corridor
+      const returnMs = Math.round(travelMs * 0.75);
+      const dwellMs  = 1200 + Math.random() * 2400;
+      const idleMs   = 500  + Math.random() * 1500;
+
+      const add = (fn: () => void, ms: number) => {
+        const t = setTimeout(fn, ms);
+        timers.current.push(t);
+      };
+
+      // Reset to entrance — off-screen left, no transition (overflow-hidden clips it)
+      setLeftTransMs(0);
+      setLeftPct(-8);
+      setTopPx(inLaneY);
+      setBgColor(inColor);
+      setIsDwelling(false);
+
+      // INBOUND: travel from entrance to destination block
+      add(() => {
+        setLeftTransMs(travelMs);
+        setLeftPct(destLeft);
+        // DWELL: AGV arrived — load / unload containers
+        add(() => {
+          setIsDwelling(true);
+          // OUTBOUND: switch to return lane and travel back to entrance
+          add(() => {
+            setIsDwelling(false);
+            setTopPx(outLaneY);
+            setBgColor(outColor);
+            add(() => {
+              setLeftTransMs(returnMs);
+              setLeftPct(-8);
+              // IDLE: off-screen — wait then start next mission
+              add(run, returnMs + idleMs);
+            }, 80);
+          }, dwellMs);
+        }, travelMs + 60);
+      }, 80);
+    };
+
+    const t = setTimeout(run, initialDelay);
+    timers.current.push(t);
+    return () => { timers.current.forEach(clearTimeout); timers.current = []; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div
+      className="absolute"
+      style={{
+        top: `${topPx}px`,
+        left: `${leftPct}%`,
+        transition: `left ${leftTransMs}ms linear, top 0.3s ease`,
+        zIndex: 5,
+      }}
+    >
+      <div
+        className="w-10 h-5 rounded flex items-center justify-center shadow-lg relative"
+        style={{
+          backgroundColor: bgColor,
+          boxShadow: `0 0 8px ${bgColor}80`,
+          transition: 'background-color 0.3s ease, box-shadow 0.3s ease',
+        }}
+      >
+        <span className="text-[6px] font-bold text-white">{agvId}</span>
+        {isDwelling && (
+          <div className="absolute -top-3 left-1/2 -translate-x-1/2 animate-bounce text-[8px]">⬆</div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 interface OperationsCommandProps {
   data: PortData;
 }
@@ -284,8 +383,11 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                             { label: 'OUT-1', direction: 'outbound', color: '#f59e0b' },
                             { label: 'OUT-2', direction: 'outbound', color: '#fbbf24' },
                         ];
-                        const baseSpeeds = [8, 10, 9, 11];
-                        let agvSeq = 1;
+                        const agvMissionCount = Math.max(2, Math.min(6, Math.round(utilization * 8)));
+                        const laneConfigs = [
+                            { inLaneY: 20, outLaneY: 62, inColor: '#3b82f6', outColor: '#f59e0b' },
+                            { inLaneY: 42, outLaneY: 84, inColor: '#60a5fa', outColor: '#fbbf24' },
+                        ];
                         const chargingTotal = 18;
                         const chargingOccupied = data.agvFleet.charging;
                         const chargingFault = Math.floor(Math.random() * 2);
@@ -366,16 +468,6 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                 </div>
                                 {lanes.map((lane, idx) => {
                                     const laneY = 18 + idx * 22;
-                                    const maxAgvs = Math.round(utilization * 4);
-                                    const agvCount = Math.max(0, Math.min(4, maxAgvs - Math.floor(Math.random() * 2)));
-                                    const isInbound = lane.direction === 'inbound';
-                                    const animName = isInbound ? 'driveIn' : 'driveOut';
-                                    const agvs = Array.from({ length: agvCount }, () => {
-                                        const id = `AGV-${String(agvSeq++).padStart(3, '0')}`;
-                                        const speed = baseSpeeds[idx] + Math.floor(Math.random() * 4);
-                                        const delay = Math.floor(Math.random() * speed);
-                                        return { id, speed, delay };
-                                    });
                                     return (
                                         <div key={lane.label}>
                                             {/* Lane track */}
@@ -383,15 +475,22 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                             <div className="absolute left-0 w-full h-px blur-sm" style={{ top: `${laneY + 8}px`, backgroundColor: `${lane.color}33` }} />
                                             {/* Lane label */}
                                             <div className="absolute left-1 text-[7px] font-mono" style={{ top: `${laneY}px`, color: `${lane.color}99` }}>{lane.label}</div>
-                                            {/* AGVs */}
-                                            {agvs.map(agv => (
-                                                <div key={agv.id} className="absolute" style={{ top: `${laneY + 2}px`, animation: `${animName} ${agv.speed}s ${agv.delay}s linear infinite` }}>
-                                                    <div className="w-10 h-5 rounded flex items-center justify-center shadow-lg" style={{ backgroundColor: lane.color, boxShadow: `0 0 12px ${lane.color}` }}>
-                                                        <span className="text-[6px] font-bold text-white">{agv.id}</span>
-                                                    </div>
-                                                </div>
-                                            ))}
                                         </div>
+                                    );
+                                })}
+                                {/* State-machine AGV units — each targets a specific block, dwells, then returns */}
+                                {Array.from({ length: agvMissionCount }, (_, i) => {
+                                    const cfg = laneConfigs[i % 2];
+                                    return (
+                                        <AGVUnit
+                                            key={`agv-mission-${i}`}
+                                            agvId={`AGV-${String(i + 1).padStart(3, '0')}`}
+                                            inLaneY={cfg.inLaneY}
+                                            outLaneY={cfg.outLaneY}
+                                            inColor={cfg.inColor}
+                                            outColor={cfg.outColor}
+                                            initialDelay={i * 900}
+                                        />
                                     );
                                 })}
                             </div>
@@ -823,16 +922,6 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
         </div>
       </div>
 
-      <style>{`
-        @keyframes driveIn {
-            from { transform: translateX(-60px); }
-            to { transform: translateX(calc(100vw)); }
-        }
-        @keyframes driveOut {
-            from { transform: translateX(calc(100vw - 60px)); }
-            to { transform: translateX(-60px); }
-        }
-      `}</style>
     </div>
   );
 };
