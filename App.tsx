@@ -5,6 +5,7 @@ import { fetchPortData } from './services/mockData';
 import { getAIBriefing } from './ollamaService';
 import { ExecutiveDashboard } from './components/ExecutiveDashboard';
 import { OperationsCommand } from './components/OperationsCommand';
+import { AlertModal } from './components/AlertModal';
 
 const App: React.FC = () => {
   const [data, setData] = useState<PortData | null>(null);
@@ -125,7 +126,16 @@ const App: React.FC = () => {
   if (!data) return <div className="h-screen w-full flex items-center justify-center text-blue-500 font-bold text-xl animate-pulse">PSA PORT COMMAND CENTER LOADING...</div>;
 
   return (
-    <div className="h-screen w-full flex flex-col p-4 md:p-6 bg-[#0c0f14] overflow-hidden">
+    <>
+      {/* Critical Alert Modal - Renders on top of everything */}
+      {criticalAlerts.length > 0 && (
+        <AlertModal
+          alert={criticalAlerts[0]}
+          onAcknowledge={handleAcknowledge}
+        />
+      )}
+
+      <div className="h-screen w-full flex flex-col p-4 md:p-6 bg-[#0c0f14] overflow-hidden">
       {/* Global Header */}
       <header className="flex flex-col md:flex-row items-center justify-between mb-8 gap-4">
         <div className="flex items-center gap-4">
@@ -207,6 +217,7 @@ const App: React.FC = () => {
         }
       `}</style>
     </div>
+    </>
   );
 };
 
