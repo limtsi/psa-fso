@@ -272,39 +272,86 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                 </div>
             </div>
 
-            {/* Automation Status Strip */}
-            <div className="grid grid-cols-4 gap-4">
-                <div className="glass-panel p-4 rounded-xl flex items-center justify-between">
-                    <div>
-                        <p className="text-[10px] text-slate-500 uppercase font-bold">AGV Fleet Status</p>
-                        <p className="text-xl font-bold">{data.agvFleet.inMission} / {data.agvFleet.total}</p>
-                    </div>
-                    <div className="text-blue-500"><Icons.Activity /></div>
-                </div>
-                <div className="glass-panel p-4 rounded-xl flex items-center justify-between">
-                    <div>
-                        <p className="text-[10px] text-slate-500 uppercase font-bold">Quay (STS) Performance</p>
-                        <p className="text-xl font-bold">28.4 <span className="text-xs text-slate-500 font-normal">AVG GMPH</span></p>
-                    </div>
-                    <div className="text-blue-400"><Icons.Crane /></div>
-                </div>
-                <div className="glass-panel p-4 rounded-xl flex items-center justify-between">
-                    <div>
-                        <p className="text-[10px] text-slate-500 uppercase font-bold">Yard (ARMG) Efficiency</p>
-                        <p className="text-xl font-bold">18.1 <span className="text-xs text-slate-500 font-normal">AVG MPH</span></p>
-                    </div>
-                    <div className="text-cyan-500"><Icons.Server /></div>
-                </div>
-                <div className="glass-panel p-4 rounded-xl flex items-center justify-between">
-                    <div>
-                        <p className="text-[10px] text-slate-500 uppercase font-bold">Energy Fleet SOC</p>
-                        <p className="text-xl font-bold text-green-400">{data.agvFleet.avgBattery.toFixed(1)}%</p>
-                    </div>
-                    <div className="text-green-500">
-                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="7" width="16" height="10" rx="2" ry="2"/><line x1="22" y1="11" x2="22" y2="13"/></svg>
-                    </div>
-                </div>
-            </div>
+            {/* Automation Status Strip — per-finger stats with donut rings */}
+            {(() => {
+                const stsOp = fingerQuayCranes.filter(c => c.status !== HealthStatus.CRITICAL).length;
+                const stsTotal = fingerQuayCranes.length;
+                const stsAvgGmph = stsTotal > 0 ? +(fingerQuayCranes.reduce((s, c) => s + c.gmph, 0) / stsTotal).toFixed(1) : 0;
+                const armgOp = fingerYardCranes.filter(c => c.status !== HealthStatus.CRITICAL).length;
+                const armgTotal = fingerYardCranes.length;
+                const armgAvgMph = armgTotal > 0 ? +(fingerYardCranes.reduce((s, c) => s + c.movesPerHour, 0) / armgTotal).toFixed(1) : 0;
+
+                const STABLE = '#22c55e', WARNING = '#f59e0b', CRITICAL = '#ef4444';
+                const fleetItems = [
+                  {
+                    label: 'STS Cranes',
+                    operational: stsOp,
+                    total: stsTotal,
+                    detail: `Avg ${stsAvgGmph} GMPH`,
+                    color: stsOp >= stsTotal * 0.85 ? STABLE : stsOp >= stsTotal * 0.7 ? WARNING : CRITICAL,
+                    icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18"/><path d="M5 21V3l16 2"/><path d="M8 21v-4"/><path d="M12 21v-7"/><path d="M16 21v-11"/></svg>,
+                  },
+                  {
+                    label: 'ARMG Cranes',
+                    operational: armgOp,
+                    total: armgTotal,
+                    detail: `Avg ${armgAvgMph} MPH`,
+                    color: armgOp >= armgTotal * 0.85 ? STABLE : armgOp >= armgTotal * 0.7 ? WARNING : CRITICAL,
+                    icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>,
+                  },
+                  {
+                    label: 'AGV Fleet',
+                    operational: data.agvFleet.inMission,
+                    total: data.agvFleet.total,
+                    detail: `SOC ${data.agvFleet.avgBattery.toFixed(0)}%`,
+                    color: data.agvFleet.inMission >= data.agvFleet.total * 0.7 ? STABLE : data.agvFleet.inMission >= data.agvFleet.total * 0.5 ? WARNING : CRITICAL,
+                    icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>,
+                  },
+                  {
+                    label: 'Charging',
+                    operational: data.agvFleet.charging,
+                    total: data.agvFleet.total,
+                    detail: `${data.agvFleet.total - data.agvFleet.inMission - data.agvFleet.charging} idle`,
+                    color: '#3b82f6',
+                    icon: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>,
+                  },
+                ];
+
+                return (
+                  <div className="grid grid-cols-4 gap-4">
+                    {fleetItems.map(item => (
+                      <div key={item.label} className="glass-panel p-3 rounded-xl flex items-center gap-3">
+                        <div className="p-2 rounded-lg" style={{ backgroundColor: item.color + '15', color: item.color }}>
+                          {item.icon}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">{item.label}</p>
+                          <div className="flex items-baseline gap-1">
+                            <span className="text-lg font-bold text-slate-100">{item.operational}</span>
+                            <span className="text-[10px] text-slate-500">/ {item.total}</span>
+                          </div>
+                          <p className="text-[10px] text-slate-500">{item.detail}</p>
+                        </div>
+                        <div className="w-12 h-12 relative flex-shrink-0">
+                          <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
+                            <circle cx="18" cy="18" r="15" fill="none" stroke="#334155" strokeWidth="2.5" />
+                            <circle
+                              cx="18" cy="18" r="15" fill="none"
+                              stroke={item.color}
+                              strokeWidth="2.5"
+                              strokeDasharray={`${(item.operational / item.total) * 94.2} 94.2`}
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                          <span className="absolute inset-0 flex items-center justify-center text-[9px] font-bold text-slate-300">
+                            {Math.round((item.operational / item.total) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+            })()}
         </div>
 
         {/* Sidebar Diagnostics */}
