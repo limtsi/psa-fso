@@ -19,7 +19,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
   const fingerBerths = data.berths.filter(b => b.finger === Number(fingerNum));
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex flex-col h-full overflow-y-auto">
       {/* Sub Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex gap-2">
@@ -39,7 +39,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
         </div>
       </div>
 
-      <div className="grid grid-cols-12 gap-5 flex-1 overflow-hidden">
+      <div className="grid grid-cols-12 gap-5 flex-1 min-h-0">
         {/* Main Automation Map (Glass Table) */}
         <div className="col-span-12 lg:col-span-9 flex flex-col gap-5">
             <div className="flex-1 glass-panel rounded-2xl relative overflow-hidden bg-slate-950">

@@ -84,7 +84,7 @@ const App: React.FC = () => {
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-hidden relative">
+      <main className="flex-1 overflow-y-auto relative">
         {/* Intelligence Banner */}
         <div className="mb-6 glass-panel border-l-4 border-amber-500 p-4 rounded-r-xl flex items-center gap-4 animate-[slideIn_0.5s_ease-out]">
             <div className="p-2 bg-amber-500/10 text-amber-500 rounded-lg">
