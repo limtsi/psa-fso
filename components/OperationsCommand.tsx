@@ -164,7 +164,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
   return (
     <div className="flex flex-col">
       {/* Sub Header */}
-      <div className="flex flex-col gap-2 mb-4">
+      <div className="flex flex-col gap-2 mb-3">
       <div className="flex items-center justify-between">
         <div className="flex gap-2">
             {terminals.map(t => (
@@ -236,14 +236,14 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
       </div>
       </div>
 
-      <div className="grid grid-cols-12 gap-5 flex-1 min-h-0">
+      <div className="grid grid-cols-12 gap-3 flex-1 min-h-0">
         {/* Main Automation Map (Glass Table) */}
-        <div className="col-span-12 lg:col-span-9 flex flex-col gap-5">
+        <div className="col-span-12 lg:col-span-9 flex flex-col gap-3">
             <div className="flex-1 glass-panel rounded-2xl relative overflow-hidden bg-slate-950">
                 {/* Visual Grid Lines */}
                 <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: 'linear-gradient(#334155 1px, transparent 1px), linear-gradient(90deg, #334155 1px, transparent 1px)', backgroundSize: '60px 60px' }} />
                 
-                <div className="relative w-full h-full p-8 flex flex-col justify-between">
+                <div className="relative w-full h-full p-4 flex flex-col gap-4">
                   {isOperational ? (<>
                     {/* BERTH & VESSEL TIMELINE */}
                     <div className="flex flex-col gap-1 mb-1">
@@ -777,7 +777,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
         </div>
 
         {/* Sidebar Diagnostics */}
-        <div className="col-span-12 lg:col-span-3 flex flex-col gap-5 pr-2">
+        <div className="col-span-12 lg:col-span-3 flex flex-col gap-3 pr-2">
             
             {/* AI Assistant Insight — compact */}
             <div className="glass-panel p-4 rounded-2xl border border-blue-500/30 bg-blue-500/5 relative overflow-hidden">

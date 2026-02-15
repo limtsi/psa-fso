@@ -285,7 +285,7 @@ const App: React.FC = () => {
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col min-h-0 overflow-hidden relative">
         {/* Automated Intelligence Summary — single panel, 3 labelled sections */}
-        <div className="glass-panel rounded-xl border border-slate-800/60 mb-4 overflow-hidden animate-[slideIn_0.5s_ease-out] shrink-0">
+        <div className="glass-panel rounded-xl border border-slate-800/60 mb-3 overflow-hidden animate-[slideIn_0.5s_ease-out] shrink-0">
           {/* Header */}
           <div className="flex items-center gap-2 px-4 py-2 border-b border-slate-800/60 bg-slate-900/40">
             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-400 flex-shrink-0"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
