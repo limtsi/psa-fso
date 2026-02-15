@@ -1,5 +1,5 @@
 
-import { HealthStatus, PortData, ServiceCategory, KpiMetric, Alert, AlertSeverity, AgvStatus, QuayCraneMetric, YardCraneMetric, TosHealth, TosSubsystem, ContainerFlow, InfraHealth, InfraNode, BerthSlot, OperationalEvent } from '../types';
+import { HealthStatus, PortData, ServiceCategory, KpiMetric, Alert, AlertSeverity, AgvStatus, QuayCraneMetric, YardCraneMetric, TosHealth, TosSubsystem, ContainerFlow, InfraHealth, InfraNode, BerthSlot, OperationalEvent, ServiceNode, ServiceEdge, ServiceTreeData, ServiceNodeKpi } from '../types';
 
 const generateKpis = (categoryName: string): KpiMetric[] => {
   const kpis: KpiMetric[] = [];
@@ -406,6 +406,180 @@ export const fetchPortData = (): PortData => {
     });
   }
 
+  // ─── Service Dependency Tree ─────────────────────────────────────────────
+  const scoreFromStatus = (s: HealthStatus): number => {
+    if (s === HealthStatus.CRITICAL) return 15 + Math.floor(Math.random() * 20);
+    if (s === HealthStatus.WARNING)  return 50 + Math.floor(Math.random() * 20);
+    if (s === HealthStatus.STABLE)   return 82 + Math.floor(Math.random() * 15);
+    return 50;
+  };
+
+  const rollupStatus = (statuses: HealthStatus[]): HealthStatus => {
+    if (statuses.includes(HealthStatus.CRITICAL)) return HealthStatus.CRITICAL;
+    if (statuses.includes(HealthStatus.WARNING))  return HealthStatus.WARNING;
+    return HealthStatus.STABLE;
+  };
+
+  const rollupScore = (scores: number[]): number =>
+    Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+
+  // Tier 4 — Digital Infrastructure (map directly from infraNodes)
+  const tier4Nodes: ServiceNode[] = infraNodes.map(n => ({
+    id: n.id,
+    label: n.name,
+    tier: 4 as const,
+    category: 'Digital Infrastructure',
+    status: n.status,
+    healthScore: scoreFromStatus(n.status),
+    kpis: [{ name: n.metricUnit || 'Metric', value: String(n.metric), status: n.status }] as ServiceNodeKpi[],
+    relatedAlerts: alerts.filter(a => a.relatedEquipment === n.name).map(a => a.id),
+  }));
+
+  // Tier 3 — TOS Subsystems (map directly from tosSubsystems)
+  const tier3Nodes: ServiceNode[] = tosSubsystems.map(s => ({
+    id: s.id,
+    label: s.name,
+    tier: 3 as const,
+    category: 'GTOS Subsystem',
+    status: s.status,
+    healthScore: scoreFromStatus(s.status),
+    kpis: [{ name: s.metricLabel, value: `${s.metric}${s.metricUnit}`, status: s.status }] as ServiceNodeKpi[],
+    relatedAlerts: [],
+  }));
+
+  // Tier 3→4 dependency map (which TOS subsystem depends on which infra nodes)
+  const tosTier4Deps: Record<string, string[]> = {
+    'tos-vp':   ['infra-5g', 'infra-eda', 'infra-dc'],
+    'tos-ym':   ['infra-net', 'infra-edge', 'infra-dc'],
+    'tos-ecs':  ['infra-5g', 'infra-scada', 'infra-edge'],
+    'tos-gate': ['infra-net', 'infra-dc'],
+    'tos-eda':  ['infra-eda', 'infra-edge'],
+  };
+
+  // Tier 2 — Operational Domains
+  const tier2Defs: {
+    id: string; label: string; childTos: string[];
+    alertMatch: (a: Alert) => boolean;
+    kpiFn: () => ServiceNodeKpi[];
+  }[] = [
+    {
+      id: 'ops-berth', label: 'Berth Operations', childTos: ['tos-vp', 'tos-eda'],
+      alertMatch: a => !!(a.relatedEquipment?.includes('Berth') || a.relatedEquipment?.includes('berth')),
+      kpiFn: () => {
+        const bo = categories.find(c => c.name === 'Berth Operations')!;
+        return bo.kpis.slice(0, 2).map(k => ({
+          name: k.name, value: `${k.value.toFixed(1)}${k.unit}`, status: k.status,
+        }));
+      },
+    },
+    {
+      id: 'ops-crane', label: 'Container Handling', childTos: ['tos-ecs', 'tos-eda'],
+      alertMatch: a => !!(a.relatedEquipment?.match(/^STS-/)),
+      kpiFn: () => {
+        const ch = categories.find(c => c.name === 'Container Handling')!;
+        return ch.kpis.slice(0, 2).map(k => ({
+          name: k.name, value: `${k.value.toFixed(1)}${k.unit}`, status: k.status,
+        }));
+      },
+    },
+    {
+      id: 'ops-yard', label: 'Yard Operations', childTos: ['tos-ym', 'tos-ecs'],
+      alertMatch: a => !!(a.relatedEquipment?.match(/^ARMG-/)),
+      kpiFn: () => {
+        const ym = tosSubsystems.find(s => s.id === 'tos-ym')!;
+        const stableYard = yardCranes.filter(c => c.status === HealthStatus.STABLE).length;
+        return [
+          { name: ym.metricLabel, value: `${ym.metric}${ym.metricUnit}`, status: ym.status },
+          { name: 'Cranes OK', value: `${stableYard}/${yardCranes.length}`, status: rollupStatus(yardCranes.map(c => c.status)) },
+        ];
+      },
+    },
+    {
+      id: 'ops-agv', label: 'AGV Transport', childTos: ['tos-ecs', 'tos-eda'],
+      alertMatch: a => !!(a.relatedEquipment?.match(/^AGV-/)),
+      kpiFn: () => [
+        { name: 'In Mission', value: `${agvFleet.inMission}/${agvFleet.total}`, status: HealthStatus.STABLE },
+        { name: 'Avg SOC', value: `${agvFleet.avgBattery.toFixed(0)}%`, status: agvFleet.avgBattery < 40 ? HealthStatus.CRITICAL : agvFleet.avgBattery < 60 ? HealthStatus.WARNING : HealthStatus.STABLE },
+      ],
+    },
+    {
+      id: 'ops-gate', label: 'Gate Operations', childTos: ['tos-gate', 'tos-eda'],
+      alertMatch: () => false,
+      kpiFn: () => {
+        const gate = tosSubsystems.find(s => s.id === 'tos-gate')!;
+        return [{ name: gate.metricLabel, value: `${gate.metric}${gate.metricUnit}`, status: gate.status }];
+      },
+    },
+  ];
+
+  const tier2Nodes: ServiceNode[] = tier2Defs.map(def => {
+    const childStatuses = def.childTos.map(id => tier3Nodes.find(n => n.id === id)!.status);
+    const childScores   = def.childTos.map(id => tier3Nodes.find(n => n.id === id)!.healthScore);
+    const status = rollupStatus(childStatuses);
+    return {
+      id: def.id,
+      label: def.label,
+      tier: 2 as const,
+      category: 'Operational Domain',
+      status,
+      healthScore: rollupScore(childScores),
+      kpis: def.kpiFn(),
+      relatedAlerts: alerts.filter(def.alertMatch).map(a => a.id),
+    };
+  });
+
+  // Tier 1 — Business Service
+  const tier1Status = rollupStatus(tier2Nodes.map(n => n.status));
+  const tier1Score  = rollupScore(tier2Nodes.map(n => n.healthScore));
+  const tier1Node: ServiceNode = {
+    id: 'biz-terminal',
+    label: 'PSA Terminal Service',
+    tier: 1,
+    category: 'Business Service',
+    status: tier1Status,
+    healthScore: tier1Score,
+    kpis: [
+      { name: 'Overall Health', value: `${overallHealth.toFixed(0)}%`, status: tier1Status },
+      { name: 'Daily TEU', value: `${(containerFlow.dailyTeu / 1000).toFixed(0)}k`, status: containerFlow.dailyTeu >= containerFlow.dailyTarget ? HealthStatus.STABLE : HealthStatus.WARNING },
+      { name: 'Active Alerts', value: String(alerts.filter(a => a.status === 'active').length), status: alerts.some(a => a.severity === AlertSeverity.CRITICAL && a.status === 'active') ? HealthStatus.CRITICAL : HealthStatus.WARNING },
+    ],
+    relatedAlerts: [],
+  };
+
+  const treeNodes: ServiceNode[] = [tier1Node, ...tier2Nodes, ...tier3Nodes, ...tier4Nodes];
+
+  // Build edges
+  const treeEdges: ServiceEdge[] = [];
+
+  // T1 → T2
+  tier2Nodes.forEach(n2 => {
+    treeEdges.push({ id: `e-biz-${n2.id}`, source: 'biz-terminal', target: n2.id, status: rollupStatus([tier1Node.status, n2.status]) });
+  });
+
+  // T2 → T3
+  tier2Defs.forEach(def => {
+    const n2 = tier2Nodes.find(n => n.id === def.id)!;
+    def.childTos.forEach(tosId => {
+      if (!treeEdges.find(e => e.source === def.id && e.target === tosId)) {
+        const n3 = tier3Nodes.find(n => n.id === tosId)!;
+        treeEdges.push({ id: `e-${def.id}-${tosId}`, source: def.id, target: tosId, status: rollupStatus([n2.status, n3.status]) });
+      }
+    });
+  });
+
+  // T3 → T4
+  Object.entries(tosTier4Deps).forEach(([tosId, infraIds]) => {
+    const n3 = tier3Nodes.find(n => n.id === tosId)!;
+    infraIds.forEach(infraId => {
+      const n4 = tier4Nodes.find(n => n.id === infraId);
+      if (n3 && n4 && !treeEdges.find(e => e.source === tosId && e.target === infraId)) {
+        treeEdges.push({ id: `e-${tosId}-${infraId}`, source: tosId, target: infraId, status: rollupStatus([n3.status, n4.status]) });
+      }
+    });
+  });
+
+  const serviceTree: ServiceTreeData = { nodes: treeNodes, edges: treeEdges };
+
   // 24-hour health history
   const healthHistory = makeHistory(overallHealth, 3, 65, 100, 1);
 
@@ -428,5 +602,6 @@ export const fetchPortData = (): PortData => {
     infraHealth,
     berths,
     operationalEvents,
+    serviceTree,
   };
 };
