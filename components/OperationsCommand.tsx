@@ -122,12 +122,13 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
   const fingerYardCranes = data.yardCranes.filter(yc => yc.blockId.startsWith(`T${fingerNum}`));
   const fingerBerths = data.berths.filter(b => b.finger === Number(fingerNum));
 
-  // Fetch per-finger AI briefing from Ollama whenever finger or data changes
+  // Fetch per-finger AI briefing from Ollama only when the selected finger changes.
+  // Deliberately excluded from data refresh cycle to avoid queuing behind the 3
+  // App-level briefings (exec/ops/service) that also fire every 30 s.
   useEffect(() => {
     if (!isOperational) { setFingerInsight(''); return; }
     setInsightLoading(true);
     if (insightTimerRef.current) clearTimeout(insightTimerRef.current);
-    // Debounce 500ms to avoid hammering Ollama on rapid finger switches
     insightTimerRef.current = setTimeout(() => {
       getFingerBriefing(data, fingerNum).then(text => {
         setFingerInsight(text);
@@ -136,7 +137,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
     }, 500);
     return () => { if (insightTimerRef.current) clearTimeout(insightTimerRef.current); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedTerminal, data.overallHealth]);
+  }, [selectedTerminal]);
 
   // Derive 5G signal from real infraHealth data instead of Math.random()
   const fiveGNode = data.infraHealth.nodes.find(n => n.id === 'infra-5g');
