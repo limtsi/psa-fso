@@ -15,9 +15,10 @@ interface AGVUnitProps {
   inColor: string;
   outColor: string;
   initialDelay: number;
+  activeBlockIndices: number[];  // 0-based indices of blocks with active vessels
 }
 
-const AGVUnit: React.FC<AGVUnitProps> = ({ agvId, inLaneY, outLaneY, inColor, outColor, initialDelay }) => {
+const AGVUnit: React.FC<AGVUnitProps> = ({ agvId, inLaneY, outLaneY, inColor, outColor, initialDelay, activeBlockIndices }) => {
   const [leftPct, setLeftPct]         = useState<number>(-8);
   const [topPx, setTopPx]             = useState<number>(inLaneY);
   const [bgColor, setBgColor]         = useState<string>(inColor);
@@ -29,7 +30,7 @@ const AGVUnit: React.FC<AGVUnitProps> = ({ agvId, inLaneY, outLaneY, inColor, ou
     const run = () => {
       timers.current = []; // all previous cycle timers have already fired
 
-      const destIdx  = Math.floor(Math.random() * 4);
+      const destIdx  = activeBlockIndices[Math.floor(Math.random() * activeBlockIndices.length)];
       const destLeft = BLOCK_LEFT_PCT[destIdx];
       const travelMs = Math.round((destLeft + 8) * 65); // ~65 ms per % of corridor
       const returnMs = Math.round(travelMs * 0.75);
@@ -397,7 +398,14 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                             { label: 'OUT-1', direction: 'outbound', color: '#f59e0b' },
                             { label: 'OUT-2', direction: 'outbound', color: '#fbbf24' },
                         ];
-                        const agvMissionCount = Math.max(2, Math.min(6, Math.round(utilization * 8)));
+                        // Only send AGVs to blocks where a vessel is actively being worked
+                        // (occupied = full operation, departing = finishing last moves)
+                        const activeBlockIndices = fingerBerths
+                            .filter(b => b.status === 'occupied' || b.status === 'departing')
+                            .map(b => b.position - 1); // position 1–4 → index 0–3
+                        const agvMissionCount = activeBlockIndices.length === 0
+                            ? 0
+                            : Math.max(2, Math.min(6, Math.round(utilization * 8)));
                         const laneConfigs = [
                             { inLaneY: 20, outLaneY: 62, inColor: '#3b82f6', outColor: '#f59e0b' },
                             { inLaneY: 42, outLaneY: 84, inColor: '#60a5fa', outColor: '#fbbf24' },
@@ -492,7 +500,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                         </div>
                                     );
                                 })}
-                                {/* State-machine AGV units — each targets a specific block, dwells, then returns */}
+                                {/* State-machine AGV units — each targets an active block (vessel present), dwells, then returns */}
                                 {Array.from({ length: agvMissionCount }, (_, i) => {
                                     const cfg = laneConfigs[i % 2];
                                     return (
@@ -504,6 +512,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                             inColor={cfg.inColor}
                                             outColor={cfg.outColor}
                                             initialDelay={i * 900}
+                                            activeBlockIndices={activeBlockIndices}
                                         />
                                     );
                                 })}
