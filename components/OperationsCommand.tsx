@@ -362,7 +362,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                                                     style={{ color: crane.gmph >= 30 ? '#22c55e' : crane.gmph >= 25 ? '#f59e0b' : '#ef4444' }}>
                                                                     {crane.gmph.toFixed(1)}
                                                                 </span>
-                                                                <span className="text-[7px] text-slate-700">TGT:30</span>
+                                                                <span className="text-[7px] text-slate-700">GMPH</span>
                                                             </>
                                                         )}
                                                     </div>

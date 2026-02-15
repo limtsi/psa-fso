@@ -94,15 +94,6 @@ export const fetchPortData = (): PortData => {
       status: 'active',
       relatedEquipment: 'Berth B24',
     },
-    {
-      id: 'a3',
-      timestamp: new Date(now.getTime() - 5 * 60000).toISOString(), // 5 minutes ago
-      category: 'Equipment',
-      message: 'STS-231 GMPH below threshold (18.2 vs 22 target)',
-      severity: AlertSeverity.WARNING,
-      status: 'active',
-      relatedEquipment: 'STS-231',
-    },
   ];
 
   // Randomly add a critical network alert (20% chance)
@@ -189,6 +180,18 @@ export const fetchPortData = (): PortData => {
       }
     }
   }
+
+  // Alert a3 — references the actual GMPH of STS-231 generated above
+  const sts231Gmph = quayCranes.find(c => c.id === 'STS-231')?.gmph ?? 0;
+  alerts.push({
+    id: 'a3',
+    timestamp: new Date(now.getTime() - 5 * 60000).toISOString(),
+    category: 'Equipment',
+    message: `STS-231 GMPH below threshold (${sts231Gmph.toFixed(1)} vs 30 target)`,
+    severity: AlertSeverity.WARNING,
+    status: 'active',
+    relatedEquipment: 'STS-231',
+  });
 
   const yardCranes: YardCraneMetric[] = [];
   for (const i of [2, 3]) { // Only operational fingers
