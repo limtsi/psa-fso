@@ -812,7 +812,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                     </h3>
                     <span className="text-[8px] text-slate-600 font-mono">{data.operationalEvents.length} events</span>
                 </div>
-                <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0" style={{ maxHeight: '220px' }}>
+                <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
                     {data.operationalEvents.map(evt => {
                         const sevColors: Record<OperationalEvent['severity'], { dot: string; text: string }> = {
                             critical: { dot: 'bg-red-500 shadow-[0_0_6px_#ef4444]', text: 'text-red-400' },
