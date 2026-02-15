@@ -568,6 +568,28 @@ const ServiceDependencyTreeInner: React.FC<Props> = ({ data }) => {
 
       {/* ── Canvas + detail panel ── */}
       <div className="flex-1 relative overflow-hidden">
+        <style>{`
+          .react-flow__controls {
+            box-shadow: none !important;
+          }
+          .react-flow__controls-button {
+            background: #1a2234 !important;
+            border-bottom: 1px solid rgba(255,255,255,0.06) !important;
+            fill: #475569 !important;
+          }
+          .react-flow__controls-button:hover {
+            background: #243044 !important;
+            fill: #94a3b8 !important;
+          }
+          .react-flow__controls-button:last-child {
+            border-bottom: none !important;
+          }
+          .react-flow__controls-button svg {
+            fill: inherit !important;
+            max-width: 11px;
+            max-height: 11px;
+          }
+        `}</style>
         <ReactFlow
           nodes={visibleNodes}
           edges={visibleEdges}
