@@ -177,29 +177,25 @@ const App: React.FC = () => {
           <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center font-black text-2xl shadow-lg shadow-blue-500/20">PSA</div>
           <div>
             <h1 className="text-xl font-bold tracking-tight text-white uppercase">Port Command Center</h1>
-            <div className="flex items-center gap-2">
-                <span className="inline-block w-2 h-2 rounded-full bg-green-500 status-pulse" />
-                <span className="text-[10px] text-slate-400 font-medium uppercase tracking-widest">System Online • Singapore Hub</span>
-            </div>
           </div>
         </div>
 
-        <nav className="flex items-center glass-panel p-1 rounded-xl">
-          <button 
+        <nav className="flex items-center glass-panel p-0.5 rounded-lg">
+          <button
             onClick={() => setActiveTab('executive')}
-            className={`px-6 py-2 rounded-lg text-sm font-semibold transition-all ${activeTab === 'executive' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'}`}
+            className={`px-4 py-1.5 rounded-md text-xs font-semibold transition-all ${activeTab === 'executive' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'}`}
           >
             Executive Overview
           </button>
           <button
             onClick={() => setActiveTab('operations')}
-            className={`px-6 py-2 rounded-lg text-sm font-semibold transition-all ${activeTab === 'operations' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'}`}
+            className={`px-4 py-1.5 rounded-md text-xs font-semibold transition-all ${activeTab === 'operations' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'}`}
           >
             Operations Command
           </button>
           <button
             onClick={() => setActiveTab('service-tree')}
-            className={`px-6 py-2 rounded-lg text-sm font-semibold transition-all ${activeTab === 'service-tree' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'}`}
+            className={`px-4 py-1.5 rounded-md text-xs font-semibold transition-all ${activeTab === 'service-tree' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'}`}
           >
             TOS Service Analyzer
           </button>
