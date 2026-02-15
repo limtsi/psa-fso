@@ -191,7 +191,10 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
             const shiftColor = shiftName === 'Day' ? 'text-amber-400' : shiftName === 'Swing' ? 'text-orange-400' : 'text-indigo-400';
             return (
                 <div className="flex items-center gap-3 text-xs font-mono text-slate-500 bg-slate-900/50 px-4 py-1.5 rounded-full border border-slate-800">
-                    <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" /> Finger {fingerNum} Live</span>
+                    <span className="flex items-center gap-1">
+                        <span className={`w-1.5 h-1.5 rounded-full ${isOperational ? 'bg-green-500 animate-pulse' : 'bg-slate-600'}`} />
+                        Finger {fingerNum} {isOperational ? 'Live' : 'Future'}
+                    </span>
                     <span className="text-slate-700">|</span>
                     <span className={`font-bold ${shiftColor}`}>{shiftName} Shift</span>
                     <span className="text-slate-600">{String(shiftStart).padStart(2,'0')}:00–{String(shiftEnd).padStart(2,'0')}:00</span>
@@ -616,11 +619,11 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
             </div>
 
             {/* Equipment Fleet Summary */}
-            <div className="flex justify-between items-center px-2 mb-2">
+            {isOperational && <div className="flex justify-between items-center px-2 mb-2">
                 <h4 className="text-[10px] font-black text-white uppercase tracking-widest">Equipment Fleet Summary</h4>
                 <span className="text-[9px] text-slate-500">Finger {fingerNum} Performance</span>
-            </div>
-            {(() => {
+            </div>}
+            {isOperational && (() => {
                 const stsOp = fingerQuayCranes.filter(c => c.status !== HealthStatus.CRITICAL).length;
                 const stsTotal = fingerQuayCranes.length;
                 const stsAvgGmph = stsTotal > 0 ? +(fingerQuayCranes.reduce((s, c) => s + c.gmph, 0) / stsTotal).toFixed(1) : 0;
@@ -713,6 +716,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
             })()}
 
             {/* Digital Infrastructure Health Strip */}
+            {isOperational && <>
             <div className="flex justify-between items-center px-2 mb-2">
                 <h4 className="text-[10px] font-black text-white uppercase tracking-widest">Digital Infrastructure</h4>
                 <span
@@ -749,6 +753,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                     })}
                 </div>
             </div>
+            </>}
         </div>
 
         {/* Sidebar Diagnostics */}
@@ -779,7 +784,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
             </div>
 
             {/* Live Event Feed */}
-            <div className="glass-panel p-4 rounded-2xl flex-1 flex flex-col min-h-0">
+            {isOperational && <div className="glass-panel p-4 rounded-2xl flex-1 flex flex-col min-h-0">
                 <div className="flex items-center justify-between mb-3">
                     <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
@@ -809,10 +814,10 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                         );
                     })}
                 </div>
-            </div>
+            </div>}
 
             {/* TOS (GTOS) Subsystem Health */}
-            <div className="glass-panel p-5 rounded-2xl">
+            {isOperational && <div className="glass-panel p-5 rounded-2xl">
                 <div className="flex items-center gap-2 mb-4">
                     <div className="p-1.5 bg-cyan-500/10 text-cyan-400 rounded-lg">
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
@@ -856,10 +861,10 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                     <span className="text-slate-500">Uptime <span className="text-slate-300 font-mono font-bold">{data.tosHealth.uptime}%</span></span>
                     <span className="text-slate-500">Events/s <span className="text-slate-300 font-mono font-bold">{Number(data.tosHealth.eventsPerSec).toLocaleString()}</span></span>
                 </div>
-            </div>
+            </div>}
 
             {/* Gate Operations */}
-            {(() => {
+            {isOperational && (() => {
                 const gateSub = data.tosHealth.subsystems.find(s => s.id === 'tos-gate');
                 const trucksPerHr = gateSub?.metric ?? 45;
                 const gateStatus = gateSub?.status ?? HealthStatus.STABLE;
@@ -902,7 +907,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
             })()}
 
             {/* Quick Actions */}
-            <div className="grid grid-cols-2 gap-3">
+            {isOperational && <div className="grid grid-cols-2 gap-3">
                 <button className="p-3 glass-panel rounded-xl hover:bg-slate-800 transition-all text-left border border-slate-800 hover:border-blue-500/30">
                     <p className="text-[9px] text-slate-500 uppercase font-bold">Emergency</p>
                     <p className="text-sm font-bold text-red-400">E-STOP</p>
@@ -919,7 +924,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                     <p className="text-[9px] text-slate-500 uppercase font-bold">Berth</p>
                     <p className="text-sm font-bold">Planning</p>
                 </button>
-            </div>
+            </div>}
         </div>
       </div>
 
