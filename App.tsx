@@ -5,6 +5,7 @@ import { fetchPortData } from './services/mockData';
 import { getAIBriefing } from './ollamaService';
 import { ExecutiveDashboard } from './components/ExecutiveDashboard';
 import { OperationsCommand } from './components/OperationsCommand';
+import { ServiceDependencyTree } from './components/ServiceDependencyTree';
 import { AlertModal } from './components/AlertModal';
 import { AlertBanner } from './components/AlertBanner';
 import { AlertNotificationBadge } from './components/AlertNotificationBadge';
@@ -14,7 +15,7 @@ import { useAlertSound } from './hooks/useAlertSound';
 
 const App: React.FC = () => {
   const [data, setData] = useState<PortData | null>(null);
-  const [activeTab, setActiveTab] = useState<'executive' | 'operations'>('executive');
+  const [activeTab, setActiveTab] = useState<'executive' | 'operations' | 'service-tree'>('executive');
   const [aiBriefing, setAiBriefing] = useState<string>("Initializing intelligence...");
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -190,11 +191,17 @@ const App: React.FC = () => {
           >
             Executive Overview
           </button>
-          <button 
+          <button
             onClick={() => setActiveTab('operations')}
             className={`px-6 py-2 rounded-lg text-sm font-semibold transition-all ${activeTab === 'operations' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'}`}
           >
             Operations Command
+          </button>
+          <button
+            onClick={() => setActiveTab('service-tree')}
+            className={`px-6 py-2 rounded-lg text-sm font-semibold transition-all ${activeTab === 'service-tree' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'}`}
+          >
+            TOS Service Analyzer
           </button>
         </nav>
 
@@ -303,8 +310,10 @@ const App: React.FC = () => {
         <div className="h-full">
             {activeTab === 'executive' ? (
                 <ExecutiveDashboard data={data} />
-            ) : (
+            ) : activeTab === 'operations' ? (
                 <OperationsCommand data={data} />
+            ) : (
+                <ServiceDependencyTree data={data} />
             )}
         </div>
       </main>
