@@ -2,7 +2,45 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { PortData, HealthStatus, YardCraneMetric, BerthSlot, OperationalEvent } from '../types';
 import { Icons, COLORS } from '../constants';
-import { getFingerBriefing } from '../ollamaService';
+
+// ── Deterministic per-finger operational insight ─────────────────────────────
+// Analyses live data and returns a single priority-action sentence.
+// Avoids Ollama to prevent queue congestion from the 3 App-level briefings.
+const generateFingerInsight = (data: PortData, fingerNum: string): string => {
+  const cranes    = data.quayCranes.filter(qc => qc.id.startsWith(`STS-${fingerNum}`));
+  const berths    = data.berths.filter(b => b.finger === Number(fingerNum));
+  const critical  = cranes.filter(c => c.status === HealthStatus.CRITICAL);
+  const warning   = cranes.filter(c => c.status === HealthStatus.WARNING);
+  const activeCranes = cranes.filter(c => c.gmph > 0);
+  const avgGmph   = activeCranes.length
+    ? activeCranes.reduce((s, c) => s + c.gmph, 0) / activeCranes.length
+    : 0;
+  const occupied  = berths.filter(b => b.status === 'occupied');
+  const agvUtil   = data.agvFleet.inMission / Math.max(1, data.agvFleet.total);
+
+  if (critical.length > 0) {
+    return `${critical.map(c => c.id).join(' & ')} offline — dispatch maintenance immediately and redistribute load across remaining STS cranes.`;
+  }
+  if (warning.length > 0 && avgGmph < 25) {
+    return `${warning.length} STS crane(s) underperforming at ${avgGmph.toFixed(0)} GMPH vs 30 target — inspect drive systems and optimise vessel bay plan.`;
+  }
+  if (avgGmph > 0 && avgGmph < 25) {
+    return `Avg GMPH at ${avgGmph.toFixed(0)} below 30 target — review container sequencing and crane cycle time to recover throughput.`;
+  }
+  if (data.agvFleet.avgBattery < 35) {
+    return `AGV fleet SOC at ${data.agvFleet.avgBattery.toFixed(0)}% — redirect 30% of units to charging stations before next vessel cycle.`;
+  }
+  if (agvUtil > 0.88) {
+    return `AGV utilisation at ${Math.round(agvUtil * 100)}% — dispatch reserve units now to prevent yard block congestion at peak throughput.`;
+  }
+  if (occupied.length === 0) {
+    return `All berths vacant on Finger ${fingerNum} — pre-position STS cranes and prime AGV fleet for next inbound vessel.`;
+  }
+  const avgProgress = occupied.length
+    ? Math.round(occupied.reduce((s, b) => s + b.cargoProgress, 0) / occupied.length)
+    : 0;
+  return `Finger ${fingerNum} nominal — ${occupied.length} vessel(s) in operation at ${avgGmph.toFixed(0)} avg GMPH, cargo ${avgProgress}% complete.`;
+};
 
 // ── AGV State-Machine Animation ─────────────────────────────────────────────
 // Block target positions as % of corridor width (Block 1 = entrance, Block 4 = far end)
@@ -111,33 +149,14 @@ interface OperationsCommandProps {
 export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) => {
   const terminals = ['Tuas Finger 1', 'Tuas Finger 2', 'Tuas Finger 3', 'Tuas Finger 4'];
   const [selectedTerminal, setSelectedTerminal] = useState(terminals[0]);
-  const [fingerInsight, setFingerInsight] = useState<string>('');
-  const [insightLoading, setInsightLoading] = useState(false);
-  const insightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fingerNum = selectedTerminal.slice(-1);
   const isOperational = fingerNum === '2' || fingerNum === '3';
+  const fingerInsight = isOperational ? generateFingerInsight(data, fingerNum) : '';
 
   // Filter cranes for the selected finger
   const fingerQuayCranes = data.quayCranes.filter(qc => qc.id.startsWith(`STS-${fingerNum}`));
   const fingerYardCranes = data.yardCranes.filter(yc => yc.blockId.startsWith(`T${fingerNum}`));
   const fingerBerths = data.berths.filter(b => b.finger === Number(fingerNum));
-
-  // Fetch per-finger AI briefing from Ollama only when the selected finger changes.
-  // Deliberately excluded from data refresh cycle to avoid queuing behind the 3
-  // App-level briefings (exec/ops/service) that also fire every 30 s.
-  useEffect(() => {
-    if (!isOperational) { setFingerInsight(''); return; }
-    setInsightLoading(true);
-    if (insightTimerRef.current) clearTimeout(insightTimerRef.current);
-    insightTimerRef.current = setTimeout(() => {
-      getFingerBriefing(data, fingerNum).then(text => {
-        setFingerInsight(text);
-        setInsightLoading(false);
-      });
-    }, 500);
-    return () => { if (insightTimerRef.current) clearTimeout(insightTimerRef.current); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedTerminal]);
 
   // Derive 5G signal from real infraHealth data instead of Math.random()
   const fiveGNode = data.infraHealth.nodes.find(n => n.id === 'infra-5g');
@@ -787,16 +806,9 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                     Operational Intelligence
                 </h3>
                 {isOperational ? (
-                  insightLoading || !fingerInsight ? (
-                    <div className="flex items-center gap-2 border-l-2 border-blue-500/30 pl-2">
-                      <span className="w-1 h-1 bg-blue-400 rounded-full animate-pulse" />
-                      <span className="text-[9px] text-slate-500 italic">Generating briefing for Finger {fingerNum}…</span>
-                    </div>
-                  ) : (
                     <p className="text-[10px] text-slate-300 leading-relaxed italic border-l-2 border-blue-500/50 pl-2">
                       {fingerInsight}
                     </p>
-                  )
                 ) : (
                   <p className="text-[10px] text-slate-500 italic border-l-2 border-slate-700 pl-2">
                     {selectedTerminal} — future placement. No active data.
