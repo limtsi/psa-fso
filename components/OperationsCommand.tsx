@@ -339,27 +339,38 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                                 <span className="text-[7px] text-slate-300">{latency}ms latency</span>
                                             </div>
                                         </div>
-                                        <div className="text-[9px] font-mono text-blue-300 mb-1 truncate w-full text-center">{blockVessel}</div>
+                                        <div className={`text-[9px] font-mono mb-1 truncate w-full text-center ${blockVessel ? 'text-blue-300' : 'text-slate-700 italic'}`}>
+                                            {blockVessel ?? 'Vacant'}
+                                        </div>
                                         <div className="flex gap-1.5">
                                             {blockCranes.map(crane => {
                                                 const craneAlerted = alertedEquipment.has(crane.id);
                                                 return (
                                                 <div key={crane.id} className="flex flex-col items-center gap-1 group cursor-pointer relative">
                                                     {craneAlerted && <div className="absolute -inset-1 rounded border border-red-500/60 animate-pulse pointer-events-none z-10" />}
-                                                    <div className={`w-12 h-20 rounded border-t-4 flex flex-col items-center justify-center transition-all ${craneAlerted ? 'bg-red-500/10 border-red-500 shadow-[0_0_12px_rgba(239,68,68,0.3)]' : crane.status === HealthStatus.STABLE ? 'bg-slate-800/50 border-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.1)]' : 'bg-amber-500/10 border-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.1)]'}`}>
+                                                    <div className={`w-12 h-20 rounded border-t-4 flex flex-col items-center justify-center transition-all ${craneAlerted ? 'bg-red-500/10 border-red-500 shadow-[0_0_12px_rgba(239,68,68,0.3)]' : crane.status === HealthStatus.UNKNOWN ? 'bg-slate-900/30 border-slate-700 opacity-40' : crane.status === HealthStatus.STABLE ? 'bg-slate-800/50 border-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.1)]' : 'bg-amber-500/10 border-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.1)]'}`}>
                                                         <div className="opacity-70 scale-75"><Icons.Crane /></div>
                                                         <span className="text-[8px] font-bold mt-0.5 tracking-tighter">{crane.id}</span>
                                                     </div>
                                                     <div className="flex flex-col items-center">
-                                                        <span className="text-[9px] font-mono font-bold"
-                                                            style={{ color: crane.gmph >= 30 ? '#22c55e' : crane.gmph >= 25 ? '#f59e0b' : '#ef4444' }}>
-                                                            {crane.gmph.toFixed(1)}
-                                                        </span>
-                                                        <span className="text-[7px] text-slate-700">TGT:30</span>
+                                                        {crane.status === HealthStatus.UNKNOWN ? (
+                                                            <span className="text-[8px] text-slate-700 uppercase tracking-wider">standby</span>
+                                                        ) : (
+                                                            <>
+                                                                <span className="text-[9px] font-mono font-bold"
+                                                                    style={{ color: crane.gmph >= 30 ? '#22c55e' : crane.gmph >= 25 ? '#f59e0b' : '#ef4444' }}>
+                                                                    {crane.gmph.toFixed(1)}
+                                                                </span>
+                                                                <span className="text-[7px] text-slate-700">TGT:30</span>
+                                                            </>
+                                                        )}
                                                     </div>
                                                     <div className="absolute -bottom-10 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900 border border-slate-700 p-1.5 rounded z-20 pointer-events-none whitespace-nowrap">
-                                                        <p className="text-[7px] text-slate-300">STS Transfer Active</p>
-                                                        <p className="text-[7px] text-blue-400">{crane.gmph.toFixed(1)} GMPH | {crane.availability.toFixed(0)}% Avail</p>
+                                                        {crane.status === HealthStatus.UNKNOWN
+                                                            ? <p className="text-[7px] text-slate-500">Standby — berth vacant</p>
+                                                            : <><p className="text-[7px] text-slate-300">STS Transfer Active</p>
+                                                               <p className="text-[7px] text-blue-400">{crane.gmph.toFixed(1)} GMPH | {crane.availability.toFixed(0)}% Avail</p></>
+                                                        }
                                                     </div>
                                                 </div>
                                                 );

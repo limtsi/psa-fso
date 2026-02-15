@@ -135,9 +135,15 @@ export const fetchPortData = (): PortData => {
     socDistribution: { high: agvSocHigh, mid: agvSocMid, low: agvSocLow, critical: Math.max(0, agvSocCritical) }
   };
 
-  const vesselNames = [
-    'Ever Given', 'Maersk Mc-Kinney', 'CMA CGM Rivoli', 'HMM Rotterdam',
-    'MSC Oscar', 'OOCL Hong Kong', 'Yang Ming Warmth', 'ONE Columba',
+  // Berth vessel assignments and statuses — single source of truth used by both
+  // quayCranes and berths generation. Index: (finger-2)*4 + (block-1), fingers 2&3, blocks 1-4.
+  const berthVessels = [
+    'Ever Given', 'Maersk Mc-Kinney', 'CMA CGM Rivoli', 'HMM Rotterdam',  // Finger 2: B21–B24
+    'MSC Oscar', 'OOCL Hong Kong', 'Yang Ming Warmth', 'ONE Columba',       // Finger 3: B31–B34
+  ];
+  const berthStatuses: BerthSlot['status'][] = [
+    'occupied', 'occupied', 'occupied', 'arriving',   // Finger 2
+    'departing', 'occupied', 'occupied', 'vacant',    // Finger 3 — B34 vacant
   ];
 
   // Only Tuas Finger 2 and 3 are operational; Finger 1 and 4 are future builds
@@ -146,15 +152,19 @@ export const fetchPortData = (): PortData => {
   for (const finger of [2, 3]) {
     for (let block = 1; block <= 4; block++) {
       const vesselIdx = (finger - 2) * 4 + (block - 1);
+      const isVacantBerth = berthStatuses[vesselIdx] === 'vacant';
       for (let crane = 1; crane <= 4; crane++) {
-        const gmph = 18 + Math.random() * 15;
+        const gmph = isVacantBerth ? 0 : 18 + Math.random() * 15;
         const availability = 80 + Math.random() * 20;
         quayCranes.push({
           id: `STS-${finger}${block}${crane}`,
           gmph,
           availability,
-          status: gmph < 22 || availability < 85 ? HealthStatus.WARNING : HealthStatus.STABLE,
-          vesselName: vesselNames[vesselIdx],
+          // Vacant berth → cranes are in standby (UNKNOWN); otherwise health by GMPH/availability
+          status: isVacantBerth
+            ? HealthStatus.UNKNOWN
+            : gmph < 22 || availability < 85 ? HealthStatus.WARNING : HealthStatus.STABLE,
+          vesselName: isVacantBerth ? undefined : berthVessels[vesselIdx],
         });
       }
     }
@@ -338,11 +348,7 @@ export const fetchPortData = (): PortData => {
   };
 
   // Berth slots — 4 berths per operational finger (2 & 3)
-  const berthVessels = [
-    'Ever Given', 'Maersk Mc-Kinney', 'CMA CGM Rivoli', 'HMM Rotterdam',
-    'MSC Oscar', 'OOCL Hong Kong', 'Yang Ming Warmth', 'ONE Columba',
-  ];
-  const berthStatuses: BerthSlot['status'][] = ['occupied', 'occupied', 'occupied', 'arriving', 'departing', 'occupied', 'occupied', 'vacant'];
+  // berthVessels and berthStatuses are declared above (shared with quayCranes)
   const berths: BerthSlot[] = [];
   let bvIdx = 0;
   for (const finger of [2, 3]) {
