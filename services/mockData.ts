@@ -149,8 +149,8 @@ export const fetchPortData = (): PortData => {
   // Only Tuas Finger 2 and 3 are operational; Finger 1 and 4 are future builds
   // 4 STS cranes per yard block, naming: STS-[Finger][Block][Crane]
   // GMPH and status are driven by the berth lifecycle:
-  //   vacant   → GMPH=0, UNKNOWN (standby — no vessel)
-  //   arriving → GMPH=0, UNKNOWN (prepping — vessel not yet alongside)
+  //   vacant   → GMPH=0, UNKNOWN (standby — no vessel at all)
+  //   arriving → GMPH 18–24 (ramping up — vessel just docked, work starting), mostly WARNING
   //   occupied → GMPH 25–33 (full operation, cranes busy), rarely WARNING
   //   departing→ GMPH 18–28 (winding down, finishing last moves), mix of STABLE/WARNING
   const quayCranes: QuayCraneMetric[] = [];
@@ -158,16 +158,20 @@ export const fetchPortData = (): PortData => {
     for (let block = 1; block <= 4; block++) {
       const vesselIdx = (finger - 2) * 4 + (block - 1);
       const berthStatus = berthStatuses[vesselIdx];
-      const isStandby = berthStatus === 'vacant' || berthStatus === 'arriving';
       for (let crane = 1; crane <= 4; crane++) {
         let gmph: number;
         let status: HealthStatus;
         const availability = 82 + Math.random() * 18;
-        if (isStandby) {
+        if (berthStatus === 'vacant') {
+          // No vessel — cranes idle
           gmph = 0;
           status = HealthStatus.UNKNOWN;
+        } else if (berthStatus === 'arriving') {
+          // Vessel just docked, crane operations ramping up
+          gmph = 18 + Math.random() * 6;
+          status = gmph < 21 || availability < 85 ? HealthStatus.WARNING : HealthStatus.STABLE;
         } else if (berthStatus === 'departing') {
-          // Winding down — 18–28 GMPH, some cranes finishing, some already stood down
+          // Finishing last moves, cranes winding down
           gmph = 18 + Math.random() * 10;
           status = gmph < 22 || availability < 85 ? HealthStatus.WARNING : HealthStatus.STABLE;
         } else {

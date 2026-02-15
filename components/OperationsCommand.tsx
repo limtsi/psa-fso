@@ -355,7 +355,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                                     </div>
                                                     <div className="flex flex-col items-center">
                                                         {crane.status === HealthStatus.UNKNOWN ? (
-                                                            <span className="text-[8px] text-slate-700 uppercase tracking-wider">{crane.vesselName ? 'prep' : 'standby'}</span>
+                                                            <span className="text-[8px] text-slate-700 uppercase tracking-wider">standby</span>
                                                         ) : (
                                                             <>
                                                                 <span className="text-[9px] font-mono font-bold"
@@ -368,7 +368,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                                     </div>
                                                     <div className="absolute -bottom-10 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900 border border-slate-700 p-1.5 rounded z-20 pointer-events-none whitespace-nowrap">
                                                         {crane.status === HealthStatus.UNKNOWN
-                                                            ? <p className="text-[7px] text-slate-500">{crane.vesselName ? 'Prepping — vessel arriving' : 'Standby — berth vacant'}</p>
+                                                            ? <p className="text-[7px] text-slate-500">Standby — berth vacant</p>
                                                             : <><p className="text-[7px] text-slate-300">STS Transfer Active</p>
                                                                <p className="text-[7px] text-blue-400">{crane.gmph.toFixed(1)} GMPH | {crane.availability.toFixed(0)}% Avail</p></>
                                                         }
@@ -398,10 +398,10 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                             { label: 'OUT-1', direction: 'outbound', color: '#f59e0b' },
                             { label: 'OUT-2', direction: 'outbound', color: '#fbbf24' },
                         ];
-                        // Only send AGVs to blocks where a vessel is actively being worked
-                        // (occupied = full operation, departing = finishing last moves)
+                        // Only send AGVs to blocks where a vessel is present and being worked
+                        // (arriving = just docked/ramping up, occupied = full ops, departing = finishing)
                         const activeBlockIndices = fingerBerths
-                            .filter(b => b.status === 'occupied' || b.status === 'departing')
+                            .filter(b => b.status === 'arriving' || b.status === 'occupied' || b.status === 'departing')
                             .map(b => b.position - 1); // position 1–4 → index 0–3
                         const agvMissionCount = activeBlockIndices.length === 0
                             ? 0
