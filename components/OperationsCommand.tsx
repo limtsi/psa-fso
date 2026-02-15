@@ -162,7 +162,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
   const revenueRisk = Math.round(data.revenueImpact / 1000);
 
   return (
-    <div className="flex flex-col h-full overflow-y-auto">
+    <div className="flex flex-col">
       {/* Sub Header */}
       <div className="flex flex-col gap-2 mb-4">
       <div className="flex items-center justify-between">
@@ -777,7 +777,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
         </div>
 
         {/* Sidebar Diagnostics */}
-        <div className="col-span-12 lg:col-span-3 flex flex-col gap-5 overflow-y-auto pr-2">
+        <div className="col-span-12 lg:col-span-3 flex flex-col gap-5 pr-2">
             
             {/* AI Assistant Insight — compact */}
             <div className="glass-panel p-4 rounded-2xl border border-blue-500/30 bg-blue-500/5 relative overflow-hidden">
