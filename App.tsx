@@ -138,6 +138,18 @@ const App: React.FC = () => {
 
   if (!data) return <div className="h-screen w-full flex items-center justify-center text-blue-500 font-bold text-xl animate-pulse">PSA PORT COMMAND CENTER LOADING...</div>;
 
+  // Parse structured intelligence: "OVERALL_STATUS: … || CRITICAL_BOTTLENECK: … || IMMEDIATE_ACTION: …"
+  // Falls back to numbered sentence format from older responses
+  const intelligenceParts = (() => {
+    if (!aiBriefing) return [null, null, null];
+    const pipeParts = aiBriefing.split('||');
+    if (pipeParts.length === 3) return pipeParts.map(p => p.replace(/^[A-Z_]+:\s*/i, '').trim());
+    // Fallback: "1. **Label**: text 2. **Label**: text 3. **Label**: text"
+    const sentences = aiBriefing.split(/\d\.\s+(?:\*\*[^*]+\*\*:?\s*)?/);
+    if (sentences.length >= 4) return sentences.slice(1, 4).map(s => s.replace(/\s*\d+\.\s*$/, '').trim());
+    return [aiBriefing, null, null];
+  })();
+
   return (
     <>
       {/* Critical Alert Modal - Renders on top of everything */}
@@ -227,15 +239,49 @@ const App: React.FC = () => {
 
       {/* Main Content Area */}
       <main className="flex-1 overflow-y-auto relative">
-        {/* Intelligence Banner */}
-        <div className="mb-6 glass-panel border-l-4 border-amber-500 p-4 rounded-r-xl flex items-center gap-4 animate-[slideIn_0.5s_ease-out]">
-            <div className="p-2 bg-amber-500/10 text-amber-500 rounded-lg">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>
+        {/* Intelligence Banner — 3 structured insight cards */}
+        <div className="grid grid-cols-3 gap-3 mb-4 animate-[slideIn_0.5s_ease-out]">
+          {([
+            {
+              label: 'Overall Status',
+              text: intelligenceParts[0],
+              borderClass: 'border-cyan-500',
+              bgClass: 'bg-cyan-500/5',
+              textClass: 'text-cyan-400',
+              icon: <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>,
+            },
+            {
+              label: 'Critical Bottleneck',
+              text: intelligenceParts[1],
+              borderClass: 'border-amber-500',
+              bgClass: 'bg-amber-500/5',
+              textClass: 'text-amber-400',
+              icon: <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>,
+            },
+            {
+              label: 'Immediate Action',
+              text: intelligenceParts[2],
+              borderClass: 'border-green-500',
+              bgClass: 'bg-green-500/5',
+              textClass: 'text-green-400',
+              icon: <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>,
+            },
+          ] as const).map(card => (
+            <div key={card.label} className={`glass-panel border-l-4 ${card.borderClass} ${card.bgClass} p-3 rounded-r-xl flex flex-col gap-1.5`}>
+              <div className="flex items-center gap-1.5">
+                <span className={card.textClass}>{card.icon}</span>
+                <span className={`text-[9px] font-black uppercase tracking-widest ${card.textClass}`}>{card.label}</span>
+              </div>
+              {card.text ? (
+                <p className="text-[11px] text-slate-300 leading-snug line-clamp-2">{card.text}</p>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <span className="w-1 h-1 bg-slate-600 rounded-full animate-pulse" />
+                  <span className="text-[10px] text-slate-600 italic">Analysing…</span>
+                </div>
+              )}
             </div>
-            <div className="flex-1">
-                <p className="text-[10px] text-amber-500 font-bold uppercase tracking-tighter mb-0.5">Automated Intelligence Summary</p>
-                <p className="text-sm text-slate-300 leading-snug">{aiBriefing}</p>
-            </div>
+          ))}
         </div>
 
         {/* Warning Alert Banner */}

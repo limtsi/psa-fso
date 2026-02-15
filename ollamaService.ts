@@ -14,10 +14,8 @@ export const getAIBriefing = async (data: PortData): Promise<string> => {
     Critical Alerts: ${data.activeAlerts.map(a => a.message).join(', ')}
     KPI Highlights: ${data.categories.map(c => `${c.name} (${c.health}%)`).join('; ')}
 
-    Format:
-    1. Overall Status
-    2. Critical bottleneck
-    3. Immediate action recommendation.
+    Format (respond with ONLY this structure, no markdown, one sentence each):
+    OVERALL_STATUS: [sentence] || CRITICAL_BOTTLENECK: [sentence] || IMMEDIATE_ACTION: [sentence]
 
     /no_think
   `;
