@@ -239,11 +239,11 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
       <div className="grid grid-cols-12 gap-3 flex-1 min-h-0">
         {/* Main Automation Map (Glass Table) */}
         <div className="col-span-12 lg:col-span-9 flex flex-col gap-3">
-            <div className="flex-1 glass-panel rounded-2xl relative overflow-hidden bg-slate-950">
+            <div className="glass-panel rounded-2xl relative overflow-hidden bg-slate-950">
                 {/* Visual Grid Lines */}
                 <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: 'linear-gradient(#334155 1px, transparent 1px), linear-gradient(90deg, #334155 1px, transparent 1px)', backgroundSize: '60px 60px' }} />
                 
-                <div className="relative w-full h-full p-4 flex flex-col gap-4">
+                <div className="relative w-full p-4 flex flex-col gap-4">
                   {isOperational ? (<>
                     {/* BERTH & VESSEL TIMELINE */}
                     <div className="flex flex-col gap-1 mb-1">
