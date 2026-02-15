@@ -148,23 +148,39 @@ export const fetchPortData = (): PortData => {
 
   // Only Tuas Finger 2 and 3 are operational; Finger 1 and 4 are future builds
   // 4 STS cranes per yard block, naming: STS-[Finger][Block][Crane]
+  // GMPH and status are driven by the berth lifecycle:
+  //   vacant   → GMPH=0, UNKNOWN (standby — no vessel)
+  //   arriving → GMPH=0, UNKNOWN (prepping — vessel not yet alongside)
+  //   occupied → GMPH 25–33 (full operation, cranes busy), rarely WARNING
+  //   departing→ GMPH 18–28 (winding down, finishing last moves), mix of STABLE/WARNING
   const quayCranes: QuayCraneMetric[] = [];
   for (const finger of [2, 3]) {
     for (let block = 1; block <= 4; block++) {
       const vesselIdx = (finger - 2) * 4 + (block - 1);
-      const isVacantBerth = berthStatuses[vesselIdx] === 'vacant';
+      const berthStatus = berthStatuses[vesselIdx];
+      const isStandby = berthStatus === 'vacant' || berthStatus === 'arriving';
       for (let crane = 1; crane <= 4; crane++) {
-        const gmph = isVacantBerth ? 0 : 18 + Math.random() * 15;
-        const availability = 80 + Math.random() * 20;
+        let gmph: number;
+        let status: HealthStatus;
+        const availability = 82 + Math.random() * 18;
+        if (isStandby) {
+          gmph = 0;
+          status = HealthStatus.UNKNOWN;
+        } else if (berthStatus === 'departing') {
+          // Winding down — 18–28 GMPH, some cranes finishing, some already stood down
+          gmph = 18 + Math.random() * 10;
+          status = gmph < 22 || availability < 85 ? HealthStatus.WARNING : HealthStatus.STABLE;
+        } else {
+          // Occupied — full active operation, most cranes at high GMPH
+          gmph = 25 + Math.random() * 8;
+          status = gmph < 27 || availability < 84 ? HealthStatus.WARNING : HealthStatus.STABLE;
+        }
         quayCranes.push({
           id: `STS-${finger}${block}${crane}`,
           gmph,
           availability,
-          // Vacant berth → cranes are in standby (UNKNOWN); otherwise health by GMPH/availability
-          status: isVacantBerth
-            ? HealthStatus.UNKNOWN
-            : gmph < 22 || availability < 85 ? HealthStatus.WARNING : HealthStatus.STABLE,
-          vesselName: isVacantBerth ? undefined : berthVessels[vesselIdx],
+          status,
+          vesselName: berthStatus === 'vacant' ? undefined : berthVessels[vesselIdx],
         });
       }
     }

@@ -354,7 +354,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                                     </div>
                                                     <div className="flex flex-col items-center">
                                                         {crane.status === HealthStatus.UNKNOWN ? (
-                                                            <span className="text-[8px] text-slate-700 uppercase tracking-wider">standby</span>
+                                                            <span className="text-[8px] text-slate-700 uppercase tracking-wider">{crane.vesselName ? 'prep' : 'standby'}</span>
                                                         ) : (
                                                             <>
                                                                 <span className="text-[9px] font-mono font-bold"
@@ -367,7 +367,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                                     </div>
                                                     <div className="absolute -bottom-10 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900 border border-slate-700 p-1.5 rounded z-20 pointer-events-none whitespace-nowrap">
                                                         {crane.status === HealthStatus.UNKNOWN
-                                                            ? <p className="text-[7px] text-slate-500">Standby — berth vacant</p>
+                                                            ? <p className="text-[7px] text-slate-500">{crane.vesselName ? 'Prepping — vessel arriving' : 'Standby — berth vacant'}</p>
                                                             : <><p className="text-[7px] text-slate-300">STS Transfer Active</p>
                                                                <p className="text-[7px] text-blue-400">{crane.gmph.toFixed(1)} GMPH | {crane.availability.toFixed(0)}% Avail</p></>
                                                         }
