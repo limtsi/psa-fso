@@ -285,7 +285,7 @@ export const fetchPortData = (): PortData => {
       name: '5G Network',
       status: Math.random() > 0.06 ? HealthStatus.STABLE : HealthStatus.WARNING,
       metric: +(6 + Math.random() * 6).toFixed(1),
-      metricUnit: 'ms latency',
+      metricUnit: 'ms',
       detail: `${(99.7 + Math.random() * 0.3).toFixed(2)}% uptime`,
     },
     {
@@ -293,7 +293,7 @@ export const fetchPortData = (): PortData => {
       name: 'Wired / Wireless',
       status: Math.random() > 0.06 ? HealthStatus.STABLE : HealthStatus.WARNING,
       metric: +(38 + Math.random() * 16).toFixed(1),
-      metricUnit: 'Gbps throughput',
+      metricUnit: 'Gbps',
       detail: `${(99.8 + Math.random() * 0.2).toFixed(2)}% combined SLA`,
     },
     {
@@ -301,7 +301,7 @@ export const fetchPortData = (): PortData => {
       name: 'Event Broker',
       status: Math.random() > 0.04 ? HealthStatus.STABLE : HealthStatus.WARNING,
       metric: Math.floor(800 + Math.random() * 400),
-      metricUnit: 'queue depth',
+      metricUnit: 'events',
       detail: `${(0.5 + Math.random() * 1.5).toFixed(1)}ms avg propagation`,
     },
     {
@@ -309,7 +309,7 @@ export const fetchPortData = (): PortData => {
       name: 'Edge Compute',
       status: Math.random() > 0.08 ? HealthStatus.STABLE : HealthStatus.WARNING,
       metric: +(42 + Math.random() * 30).toFixed(0),
-      metricUnit: '% CPU',
+      metricUnit: '% cpu',
       detail: `${(55 + Math.random() * 25).toFixed(0)}% memory`,
     },
     {
@@ -317,7 +317,7 @@ export const fetchPortData = (): PortData => {
       name: 'SCADA / PLC',
       status: Math.random() > 0.05 ? HealthStatus.STABLE : HealthStatus.CRITICAL,
       metric: 248 + Math.floor(Math.random() * 8),
-      metricUnit: 'controllers',
+      metricUnit: 'ctrl',
       detail: `${(99.8 + Math.random() * 0.2).toFixed(2)}% connected`,
     },
     {

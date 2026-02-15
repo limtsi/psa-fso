@@ -274,11 +274,11 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                             <div key={berth.berthId} className={`${sc.bg} border ${berthBorder} rounded-lg p-2.5 relative overflow-hidden`}>
                               {/* Status badge */}
                               <div className="flex justify-between items-center mb-1.5">
-                                <span className="text-[8px] font-mono text-slate-500">{berth.berthId}</span>
+                                <span className="text-[9px] font-mono text-slate-500">{berth.berthId}</span>
                                 <div className="flex items-center gap-1">
-                                  {slaBreach && <span className="text-[6px] font-bold text-red-400 uppercase tracking-wider animate-pulse">SLA BREACH</span>}
-                                  {!slaBreach && slaRisk && <span className="text-[6px] font-bold text-amber-400 uppercase tracking-wider">SLA RISK</span>}
-                                  <span className={`text-[7px] font-bold uppercase tracking-wider ${sc.text}`}>{sc.label}</span>
+                                  {slaBreach && <span className="text-[7px] font-bold text-red-400 uppercase tracking-wider animate-pulse">SLA BREACH</span>}
+                                  {!slaBreach && slaRisk && <span className="text-[7px] font-bold text-amber-400 uppercase tracking-wider">SLA RISK</span>}
+                                  <span className={`text-[8px] font-bold uppercase tracking-wider ${sc.text}`}>{sc.label}</span>
                                 </div>
                               </div>
                               {berth.vesselName ? (
@@ -286,17 +286,17 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                   {/* Vessel info */}
                                   <div className="flex items-center gap-1.5 mb-1">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={sc.text}><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.26 1.5 4.8 1.62 6"/><path d="M12 10V2"/></svg>
-                                    <span className="text-[9px] font-bold text-slate-200 truncate">{berth.vesselName}</span>
+                                    <span className="text-[11px] font-bold text-slate-200 truncate">{berth.vesselName}</span>
                                   </div>
-                                  <div className="text-[7px] text-slate-500 font-mono mb-1.5">{berth.vesselLength}m &bull; ETA {berth.eta} &bull; ETD {berth.etd}</div>
+                                  <div className="text-[8px] text-slate-500 font-mono mb-1.5">{berth.vesselLength}m &bull; ETA {berth.eta} &bull; ETD {berth.etd}</div>
                                   {/* Cargo progress */}
                                   <div className="flex items-center gap-1.5">
                                     <div className="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
                                       <div className="h-full rounded-full transition-all duration-1000" style={{ width: `${berth.cargoProgress}%`, backgroundColor: progressColor }} />
                                     </div>
-                                    <span className="text-[8px] font-bold text-slate-300">{berth.cargoProgress}%</span>
+                                    <span className="text-[10px] font-bold text-slate-300">{berth.cargoProgress}%</span>
                                   </div>
-                                  <div className="text-[7px] text-slate-600 mt-0.5">{berth.cargoCompleted}/{berth.cargoTotal} moves</div>
+                                  <div className="text-[8px] text-slate-600 mt-0.5">{berth.cargoCompleted}/{berth.cargoTotal} moves</div>
                                 </>
                               ) : (
                                 <div className="flex items-center justify-center h-10">
@@ -336,7 +336,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                                 <span className="text-[7px] text-slate-300">{latency}ms latency</span>
                                             </div>
                                         </div>
-                                        <div className="text-[8px] font-mono text-blue-300 mb-1 truncate w-full text-center">{blockVessel}</div>
+                                        <div className="text-[9px] font-mono text-blue-300 mb-1 truncate w-full text-center">{blockVessel}</div>
                                         <div className="flex gap-1.5">
                                             {blockCranes.map(crane => {
                                                 const craneAlerted = alertedEquipment.has(crane.id);
@@ -345,14 +345,14 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                                     {craneAlerted && <div className="absolute -inset-1 rounded border border-red-500/60 animate-pulse pointer-events-none z-10" />}
                                                     <div className={`w-12 h-20 rounded border-t-4 flex flex-col items-center justify-center transition-all ${craneAlerted ? 'bg-red-500/10 border-red-500 shadow-[0_0_12px_rgba(239,68,68,0.3)]' : crane.status === HealthStatus.STABLE ? 'bg-slate-800/50 border-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.1)]' : 'bg-amber-500/10 border-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.1)]'}`}>
                                                         <div className="opacity-70 scale-75"><Icons.Crane /></div>
-                                                        <span className="text-[7px] font-bold mt-0.5 tracking-tighter">{crane.id}</span>
+                                                        <span className="text-[8px] font-bold mt-0.5 tracking-tighter">{crane.id}</span>
                                                     </div>
                                                     <div className="flex flex-col items-center">
-                                                        <span className="text-[8px] font-mono font-bold"
+                                                        <span className="text-[9px] font-mono font-bold"
                                                             style={{ color: crane.gmph >= 30 ? '#22c55e' : crane.gmph >= 25 ? '#f59e0b' : '#ef4444' }}>
                                                             {crane.gmph.toFixed(1)}
                                                         </span>
-                                                        <span className="text-[6px] text-slate-700">TGT:30</span>
+                                                        <span className="text-[7px] text-slate-700">TGT:30</span>
                                                     </div>
                                                     <div className="absolute -bottom-10 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900 border border-slate-700 p-1.5 rounded z-20 pointer-events-none whitespace-nowrap">
                                                         <p className="text-[7px] text-slate-300">STS Transfer Active</p>
@@ -362,7 +362,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                                 );
                                             })}
                                         </div>
-                                        <span className="text-[8px] text-slate-600 font-mono">Block T{fingerNum}{block}</span>
+                                        <span className="text-[9px] text-slate-600 font-mono">Block T{fingerNum}{block}</span>
                                     </div>
                                 );
                             })}
@@ -398,7 +398,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                 {hasAgvAlert && (
                                     <div className="absolute inset-0 border border-red-500/30 rounded pointer-events-none z-20 animate-pulse" />
                                 )}
-                                <div className="absolute top-0 left-1/2 -translate-x-1/2 text-[8px] text-slate-600 font-mono tracking-widest flex items-center gap-3">
+                                <div className="absolute top-0 left-1/2 -translate-x-1/2 text-[9px] text-slate-600 font-mono tracking-widest flex items-center gap-3">
                                     <span>ENTRANCE (Block 1)</span>
                                     <span>{'←'} {'→'}</span>
                                     <span>(Block 4)</span>
@@ -406,8 +406,8 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                 </div>
                                 {/* Divider between inbound and outbound */}
                                 <div className="absolute left-0 w-full border-t border-dashed border-slate-700" style={{ top: '57px' }} />
-                                <div className="absolute right-2 text-[7px] text-slate-700 font-mono" style={{ top: '14px' }}>INBOUND →</div>
-                                <div className="absolute right-2 text-[7px] text-slate-700 font-mono" style={{ top: '62px' }}>← OUTBOUND</div>
+                                <div className="absolute right-2 text-[8px] text-slate-700 font-mono" style={{ top: '14px' }}>INBOUND →</div>
+                                <div className="absolute right-2 text-[8px] text-slate-700 font-mono" style={{ top: '62px' }}>← OUTBOUND</div>
                                 {/* Corridor 5G indicator */}
                                 {(() => {
                                     const corrSig = fiveGBars;
@@ -432,7 +432,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                 <div className="absolute left-0 bottom-0 flex items-end gap-1.5" style={{ zIndex: 10 }}>
                                     <div className="flex flex-col items-start gap-0.5 mr-1">
                                         <span className="text-[8px] font-bold text-slate-300 uppercase tracking-wider">Charging Stations</span>
-                                        <span className="text-[7px] text-slate-600">450kW Fast-Charge</span>
+                                        <span className="text-[8px] text-slate-600">450kW Fast-Charge</span>
                                     </div>
                                     <div className="flex gap-px">
                                         {Array.from({ length: 9 }, (_, i) => {
@@ -461,9 +461,9 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                         })}
                                     </div>
                                     <div className="flex flex-col items-center ml-1">
-                                        <span className="text-[7px] font-mono text-blue-400">{Math.min(chargingOccupied, chargingTotal)}</span>
-                                        <span className="text-[6px] text-slate-600">/{chargingTotal} bays</span>
-                                        {chargingFault > 0 && <span className="text-[6px] text-red-400">{chargingFault} fault</span>}
+                                        <span className="text-[8px] font-mono text-blue-400">{Math.min(chargingOccupied, chargingTotal)}</span>
+                                        <span className="text-[7px] text-slate-600">/{chargingTotal} bays</span>
+                                        {chargingFault > 0 && <span className="text-[7px] text-red-400">{chargingFault} fault</span>}
                                     </div>
                                 </div>
                                 {lanes.map((lane, idx) => {
@@ -540,12 +540,12 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                             <div>
                                                 <div className="flex items-baseline gap-1">
                                                     <span className="text-xl font-black">{density}%</span>
-                                                    <span className="text-[7px] text-slate-500 uppercase">Density</span>
+                                                    <span className="text-[9px] text-slate-500 uppercase">Density</span>
                                                 </div>
                                             </div>
                                             <div className="text-right">
                                                 <span className={`text-sm font-bold ${dwellColor}`}>{dwellTime}h</span>
-                                                <p className="text-[7px] text-slate-600">Avg Dwell</p>
+                                                <p className="text-[8px] text-slate-600">Avg Dwell</p>
                                             </div>
                                         </div>
 
@@ -557,8 +557,8 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                         {/* Reefer plugs */}
                                         <div className="flex items-center gap-1.5 mb-2 py-1.5 border-t border-b border-slate-800/50">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-blue-400 flex-shrink-0"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>
-                                            <span className="text-[8px] text-slate-400">Reefer</span>
-                                            <span className="text-[8px] font-bold text-slate-300 ml-auto">{reeferCount}/{reeferTotal}</span>
+                                            <span className="text-[9px] text-slate-400">Reefer</span>
+                                            <span className="text-[9px] font-bold text-slate-300 ml-auto">{reeferCount}/{reeferTotal}</span>
                                             <div className="w-10 h-1 bg-slate-800 rounded-full overflow-hidden">
                                                 <div className="h-full bg-blue-400 rounded-full" style={{ width: `${(reeferCount / reeferTotal) * 100}%` }} />
                                             </div>
@@ -566,13 +566,13 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
 
                                         {/* Yard Cranes (ARMG) */}
                                         <div>
-                                            <div className="text-[7px] text-slate-500 uppercase font-bold mb-1.5">ARMG Cranes</div>
+                                            <div className="text-[8px] text-slate-500 uppercase font-bold mb-1.5">ARMG Cranes</div>
                                             <div className="flex gap-2">
                                                 {blockCranes.map(yc => (
                                                     <div key={yc.id} className="flex-1 flex flex-col items-center bg-slate-900/50 p-1.5 rounded border border-slate-800 group relative">
                                                         <div className={`w-1 h-1 rounded-full mb-1 ${yc.status === HealthStatus.STABLE ? 'bg-green-500' : yc.status === HealthStatus.WARNING ? 'bg-amber-500' : 'bg-red-500'}`} />
-                                                        <span className="text-[7px] text-slate-400 font-mono">{yc.id.split('-').pop()}</span>
-                                                        <div className="text-[8px] font-bold text-slate-300 mt-0.5">{yc.movesPerHour.toFixed(0)}</div>
+                                                        <span className="text-[8px] text-slate-400 font-mono">{yc.id.split('-').pop()}</span>
+                                                        <div className="text-[9px] font-bold text-slate-300 mt-0.5">{yc.movesPerHour.toFixed(0)}</div>
                                                         <div className="absolute -top-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-800 text-[7px] px-1 py-0.5 rounded border border-slate-700 pointer-events-none z-30">
                                                             {yc.availability.toFixed(0)}% AVAIL
                                                         </div>
@@ -653,14 +653,14 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                     detail: `SOC ${data.agvFleet.avgBattery.toFixed(0)}%`,
                     detailNode: (
                       <div className="mt-0.5">
-                        <p className="text-[8px] text-slate-500 mb-1">SOC — Avg {data.agvFleet.avgBattery.toFixed(0)}%</p>
+                        <p className="text-[9px] text-slate-500 mb-1">SOC — Avg {data.agvFleet.avgBattery.toFixed(0)}%</p>
                         <div className="flex h-1 rounded-full overflow-hidden w-full gap-px">
                           <div className="bg-green-500 h-full" style={{ width: `${(data.agvFleet.socDistribution.high / data.agvFleet.total) * 100}%` }} />
                           <div className="bg-cyan-400 h-full" style={{ width: `${(data.agvFleet.socDistribution.mid / data.agvFleet.total) * 100}%` }} />
                           <div className="bg-amber-400 h-full" style={{ width: `${(data.agvFleet.socDistribution.low / data.agvFleet.total) * 100}%` }} />
                           <div className="bg-red-500 h-full" style={{ width: `${(data.agvFleet.socDistribution.critical / data.agvFleet.total) * 100}%` }} />
                         </div>
-                        {data.agvFleet.socDistribution.critical > 0 && <p className="text-[7px] text-red-400 mt-0.5">{data.agvFleet.socDistribution.critical} crit low</p>}
+                        {data.agvFleet.socDistribution.critical > 0 && <p className="text-[8px] text-red-400 mt-0.5">{data.agvFleet.socDistribution.critical} crit low</p>}
                       </div>
                     ),
                     color: data.agvFleet.inMission >= data.agvFleet.total * 0.7 ? STABLE : data.agvFleet.inMission >= data.agvFleet.total * 0.5 ? WARNING : CRITICAL,
@@ -702,7 +702,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                               strokeLinecap="round"
                             />
                           </svg>
-                          <span className="absolute inset-0 flex items-center justify-center text-[9px] font-bold text-slate-300">
+                          <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-slate-300">
                             {Math.round((item.operational / item.total) * 100)}%
                           </span>
                         </div>
@@ -716,7 +716,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
             <div className="flex justify-between items-center px-2 mb-2">
                 <h4 className="text-[10px] font-black text-white uppercase tracking-widest">Digital Infrastructure</h4>
                 <span
-                    className="text-[7px] font-bold uppercase px-1.5 py-0.5 rounded-full border"
+                    className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full border"
                         style={{
                             color: data.infraHealth.overallStatus === HealthStatus.CRITICAL ? '#ef4444' : data.infraHealth.overallStatus === HealthStatus.WARNING ? '#f59e0b' : '#22c55e',
                             borderColor: (data.infraHealth.overallStatus === HealthStatus.CRITICAL ? '#ef4444' : data.infraHealth.overallStatus === HealthStatus.WARNING ? '#f59e0b' : '#22c55e') + '40',
@@ -736,8 +736,9 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                     className="w-1.5 h-1.5 rounded-full"
                                     style={{ backgroundColor: color, boxShadow: `0 0 6px ${color}80` }}
                                 />
-                                <span className="text-[7px] text-slate-500 font-bold uppercase text-center leading-tight">{node.name}</span>
-                                <span className="text-[8px] font-mono font-bold text-slate-300">{node.metric}</span>
+                                <span className="text-[9px] text-slate-500 font-bold uppercase text-center leading-tight">{node.name}</span>
+                                <span className="text-[11px] font-mono font-bold text-slate-300">{node.metric}</span>
+                                <span className="text-[8px] text-slate-500 uppercase tracking-wide">{node.metricUnit}</span>
                                 {/* Hover tooltip */}
                                 <div className="absolute -top-10 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-800 border border-slate-700 px-2 py-1 rounded z-30 pointer-events-none whitespace-nowrap">
                                     <p className="text-[7px] text-slate-300">{node.metric} {node.metricUnit}</p>
@@ -799,10 +800,10 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                 <div className={`w-1.5 h-1.5 rounded-full mt-1 flex-shrink-0 ${sc.dot}`} />
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-1.5 mb-0.5">
-                                        <span className={`text-[8px] font-bold uppercase ${sc.text}`}>{evt.source}</span>
-                                        <span className="text-[7px] text-slate-700 font-mono ml-auto flex-shrink-0">{evt.timestamp}</span>
+                                        <span className={`text-[9px] font-bold uppercase ${sc.text}`}>{evt.source}</span>
+                                        <span className="text-[8px] text-slate-700 font-mono ml-auto flex-shrink-0">{evt.timestamp}</span>
                                     </div>
-                                    <p className="text-[9px] text-slate-400 leading-snug">{evt.message}</p>
+                                    <p className="text-[10px] text-slate-400 leading-snug">{evt.message}</p>
                                 </div>
                             </div>
                         );
@@ -818,7 +819,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                     </div>
                     <div>
                         <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">GTOS Health</h3>
-                        <p className="text-[8px] text-slate-600">Event-Driven Architecture</p>
+                        <p className="text-[9px] text-slate-600">Event-Driven Architecture</p>
                     </div>
                     <span
                         className="ml-auto text-[8px] font-bold uppercase px-2 py-0.5 rounded-full border"
@@ -845,13 +846,13 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                         <span className="text-slate-400 group-hover:text-white transition-colors truncate">{sub.name}</span>
                                         <span className="font-mono font-bold text-slate-300 ml-1">{sub.metric}<span className="text-[8px] text-slate-500 ml-0.5">{sub.metricUnit}</span></span>
                                     </div>
-                                    <p className="text-[8px] text-slate-600">{sub.metricLabel}</p>
+                                    <p className="text-[9px] text-slate-600">{sub.metricLabel}</p>
                                 </div>
                             </div>
                         );
                     })}
                 </div>
-                <div className="mt-3 pt-3 border-t border-slate-800/50 flex justify-between text-[9px]">
+                <div className="mt-3 pt-3 border-t border-slate-800/50 flex justify-between text-[10px]">
                     <span className="text-slate-500">Uptime <span className="text-slate-300 font-mono font-bold">{data.tosHealth.uptime}%</span></span>
                     <span className="text-slate-500">Events/s <span className="text-slate-300 font-mono font-bold">{Number(data.tosHealth.eventsPerSec).toLocaleString()}</span></span>
                 </div>
@@ -882,18 +883,18 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                         <div className="grid grid-cols-3 gap-2">
                             <div className="flex flex-col items-center bg-slate-900/40 rounded-lg p-2">
                                 <span className="text-base font-bold text-slate-100">{trucksPerHr}</span>
-                                <span className="text-[7px] text-slate-500 uppercase font-bold mt-0.5">Trucks/Hr</span>
+                                <span className="text-[8px] text-slate-500 uppercase font-bold mt-0.5">Trucks/Hr</span>
                             </div>
                             <div className="flex flex-col items-center bg-slate-900/40 rounded-lg p-2">
                                 <div className="flex items-baseline gap-0.5">
                                     <span className="text-base font-bold text-slate-100">{lanesActive}</span>
                                     <span className="text-[8px] text-slate-500">/{lanesTotal}</span>
                                 </div>
-                                <span className="text-[7px] text-slate-500 uppercase font-bold mt-0.5">OCR Lanes</span>
+                                <span className="text-[8px] text-slate-500 uppercase font-bold mt-0.5">OCR Lanes</span>
                             </div>
                             <div className="flex flex-col items-center bg-slate-900/40 rounded-lg p-2">
                                 <span className={`text-base font-bold ${apptCompliance >= 95 ? 'text-green-400' : apptCompliance >= 88 ? 'text-amber-400' : 'text-red-400'}`}>{apptCompliance.toFixed(0)}%</span>
-                                <span className="text-[7px] text-slate-500 uppercase font-bold mt-0.5">Appt.</span>
+                                <span className="text-[8px] text-slate-500 uppercase font-bold mt-0.5">Appt.</span>
                             </div>
                         </div>
                     </div>
