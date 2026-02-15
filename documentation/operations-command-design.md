@@ -2,7 +2,7 @@
 
 **Project:** PSA Port Command Center (Proof of Value)
 **Prepared for:** PSA Singapore
-**Version:** 1.1
+**Version:** 1.2
 **Date:** February 2026
 
 ---
@@ -135,13 +135,24 @@ Grouped by yard block, four STS cranes per block (16 total per finger). Each cra
 
 This ensures the 5G indicator is always consistent with the Digital Infrastructure panel — previously it used independent random values.
 
-**GMPH target colour coding:** Each crane card's GMPH value is coloured based on its proximity to the 30 GMPH target, with a "TGT:30" reference label:
+**GMPH target colour coding:** Each crane card's GMPH value is coloured based on its proximity to the 30 GMPH target, with a "GMPH" reference label:
 
 | GMPH Range | Colour | Status |
 |-----------|--------|--------|
 | ≥ 30 | Green `#22c55e` | At or above target |
 | 25–29.9 | Amber `#f59e0b` | Below target, within tolerance |
 | < 25 | Red `#ef4444` | Significantly below target |
+
+**Crane lifecycle — berth-status-driven GMPH:** Crane GMPH and status are determined by the berth condition at their position, reflecting real operational practice:
+
+| Berth Status | GMPH Range | Crane Status | Crane Appearance |
+|---|---|---|---|
+| Vacant | 0 | UNKNOWN | Dimmed (40% opacity), "standby" label |
+| Arriving | 18–24 | WARNING / STABLE | Ramping up — vessel being positioned |
+| Occupied | 25–33 | WARNING / STABLE | Full operations |
+| Departing | 18–28 | WARNING / STABLE | Winding down — final moves |
+
+Cranes at vacant berths show dimmed styling and a "standby" tooltip. Vessel name above each block group is shown in blue when a vessel is present, or greyed-out "Vacant" when the berth is empty. This ensures berth and crane data are always consistent — both derive from the same `berthVessels`/`berthStatuses` arrays in `mockData.ts`.
 
 **Alert-linked equipment highlighting:** When an active alert has a `relatedEquipment` ID matching a crane's ID, that crane card receives a red border glow effect. This creates a direct visual link between the multi-tier alert system and the glass table equipment view.
 
@@ -180,6 +191,8 @@ Each AGV is staggered by 900 ms (`initialDelay = i × 900`) so vehicles do not m
 **AGV alert banner:** When any active alert has a `relatedEquipment` ID starting with `AGV-`, a `⚠ AGV ALERT` banner appears across the corridor with a pulsing red border overlay. This flags fleet-wide AGV issues directly on the glass table without requiring the operator to open the alert drawer.
 
 **AGV naming convention:** `AGV-[3-digit sequential]` — e.g., AGV-001, AGV-042. AGVs are not tied to specific blocks or fingers; they move freely across the terminal.
+
+**AGV active-block routing:** AGVs only travel to yard blocks that have active vessel operations (berth status `arriving`, `occupied`, or `departing`). Blocks at vacant berths are excluded from the AGV destination pool. This prevents the unrealistic visual of AGVs stopping to load/unload at an empty berth.
 
 #### Charging Station Cluster
 
@@ -244,6 +257,17 @@ When Finger 1 or 4 is selected, the glass table shows a "Future Placement" view 
 - Block labels for each planned yard block
 - "Planned Crane Positions" footer label
 
+Additionally, when a non-operational finger is selected, the following panels are **hidden entirely** (not just greyed out):
+
+- Equipment Fleet Summary strip
+- Digital Infrastructure strip
+- Live Event Feed (sidebar)
+- GTOS Subsystem Health (sidebar)
+- Gate Operations panel (sidebar)
+- Quick Actions panel (sidebar)
+
+Only the glass table "Future Placement" placeholder and the Operational Intelligence card (which shows a "future placement — no active data" message) remain visible. The shift context badge in the sub-header shows "Finger X Future" instead of "Finger X Live".
+
 This reflects that PSA Tuas Port Phase 1 has only Fingers 2 and 3 operational, with Fingers 1 and 4 planned for future construction phases.
 
 ---
@@ -290,27 +314,31 @@ The right column (3 of 12 grid columns) contains four stacked panels:
 
 ### 7.1 Operational Intelligence (AI Insight)
 
-A compact card with a blue-tinted border displaying a live AI-generated recommendation specific to the currently selected Tuas Finger. The briefing is produced by **`getFingerBriefing()`** in `ollamaService.ts`, which calls the local Ollama REST API (`http://localhost:11434/api/generate`, model `qwen3:8b`) with finger-specific operational context.
+A compact card with a blue-tinted border displaying a real-time priority-action sentence specific to the currently selected Tuas Finger. The insight is produced by **`generateFingerInsight()`** — a deterministic function that analyses live data directly in the browser with no external API calls.
 
-**Context fed to the model for each request:**
+**Design rationale:** An earlier Ollama-based implementation (`getFingerBriefing`) was replaced because Ollama handles requests sequentially. App.tsx fires three parallel briefings (Executive, Operations, Service Tree) on every 30-second refresh cycle; the finger briefing was perpetually queued behind those three and always timed out before displaying. The deterministic approach is instant, reliable, and always reflects current data.
 
-| Context Element | Source |
-|-----------------|--------|
-| STS crane count and critical count | `data.quayCranes` filtered by selected finger |
-| Average GMPH for the finger | Computed from filtered STS cranes |
-| AGV in-mission ratio and avg SOC | `data.agvFleet` (fleet-wide) |
-| Yard block densities (T[F]1–T[F]4) | Derived from finger + block index |
-| Active alerts for this finger | `data.activeAlerts` filtered by `relatedEquipment` |
-| Overall port health | `data.overallHealth` |
+**Priority logic — checks in order:**
 
-The prompt instructs the model to respond with **one direct operational recommendation in 25 words or fewer** — no preamble. A 500ms debounce prevents excessive API calls when rapidly switching fingers.
+| Priority | Condition | Insight Generated |
+|---|---|---|
+| 1 | Any STS crane CRITICAL | Maintenance dispatch instruction with crane IDs |
+| 2 | Warning cranes + avg GMPH < 25 | Underperformance alert with GMPH vs 30 target |
+| 3 | Avg GMPH < 25 (no WARNING cranes) | Throughput recovery recommendation |
+| 4 | AGV avg SOC < 35% | Charging redirect instruction |
+| 5 | AGV utilisation > 88% | Reserve fleet deployment instruction |
+| 6 | All berths vacant | Pre-position instruction for next inbound vessel |
+| 7 | Normal operations | Status summary: vessel count, avg GMPH, cargo % |
 
-**States displayed:**
-- Loading state: "Getting finger insight…" with animated dots while Ollama processes
-- Error/unavailable: "Operational intelligence unavailable. Ensure Ollama is running."
-- Success: The model's trimmed one-sentence recommendation
+**Data sources used:**
 
-The briefing updates whenever the selected finger or the underlying data changes.
+| Input | Source |
+|---|---|
+| Per-finger STS crane GMPH + status | `data.quayCranes` filtered by selected finger |
+| Berth occupancy on this finger | `data.berths` filtered by finger number |
+| AGV avg SOC and utilisation | `data.agvFleet` (fleet-wide) |
+
+The insight updates automatically on every 30-second data refresh and switches instantly when the operator changes fingers — no loading state or spinner required.
 
 ### 7.2 Live Event Feed
 
@@ -442,7 +470,7 @@ The Operations Command dashboard was designed to complement the Executive Overvi
 | Digital Infrastructure | Infrastructure health strip | Same 6 nodes, compact format; same status data source |
 | Service KPIs (5 domains) | — (not shown) | KPIs are an executive concern; ops has event feed instead |
 | Multi-tier Alert System (AlertModal/Banner/Drawer) | Alert glow on STS cards + AGV corridor banner | Ops shows alert-linked equipment visually on the glass table |
-| AI Intelligence Banner | Compact AI Insight card | Ops version is per-finger (calls `getFingerBriefing()`); Executive is port-wide |
+| AI Intelligence Banner | Compact AI Insight card | Ops version is per-finger (deterministic `generateFingerInsight()`); Executive is Ollama-powered port-wide briefing |
 
 ---
 
@@ -472,7 +500,8 @@ The dashboard models PSA's Tuas Port Phase 1:
 | Styling | Tailwind CSS | Dark theme, glass-morphism effects |
 | Charts | Recharts | Donut rings (fleet strip) |
 | Animations | React state machine (useState + useEffect + CSS transitions) | AGV corridor mission cycles |
-| AI Briefing | Ollama (qwen3:8b, local) | Operational intelligence insights |
+| AI Briefing (App-level) | Ollama (qwen3:8b, local) | Executive / Operations / Service Tree tab briefings |
+| Operational Intelligence | Deterministic (`generateFingerInsight`) | Per-finger priority-action insight — no Ollama dependency |
 | Build | Vite | Development server and production builds |
 
 ---
