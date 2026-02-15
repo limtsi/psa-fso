@@ -135,6 +135,35 @@ export interface BerthSlot {
   cargoProgress: number;     // 0-100%
 }
 
+export interface ServiceNodeKpi {
+  name: string;
+  value: string;
+  status: HealthStatus;
+}
+
+export interface ServiceNode {
+  id: string;
+  label: string;
+  tier: 1 | 2 | 3 | 4;          // 1=Business, 2=Ops Domain, 3=TOS Subsystem, 4=Infra
+  category: string;
+  status: HealthStatus;
+  healthScore: number;            // 0–100 (100 = fully healthy)
+  kpis: ServiceNodeKpi[];
+  relatedAlerts: string[];        // Alert IDs from PortData.activeAlerts
+}
+
+export interface ServiceEdge {
+  id: string;
+  source: string;                 // source depends on target
+  target: string;
+  status: HealthStatus;           // worst of source/target status
+}
+
+export interface ServiceTreeData {
+  nodes: ServiceNode[];
+  edges: ServiceEdge[];
+}
+
 export interface PortData {
   overallHealth: number;
   healthHistory: { time: string; value: number }[];
@@ -151,4 +180,5 @@ export interface PortData {
   infraHealth: InfraHealth;
   berths: BerthSlot[];
   operationalEvents: OperationalEvent[];
+  serviceTree: ServiceTreeData;
 }
