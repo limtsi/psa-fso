@@ -208,7 +208,7 @@ const App: React.FC = () => {
                 const shiftName = h >= 7 && h < 15 ? 'Day' : h >= 15 && h < 23 ? 'Swing' : 'Night';
                 const shiftColor = shiftName === 'Day' ? '#f59e0b' : shiftName === 'Swing' ? '#f97316' : '#818cf8';
                 return (
-                    <div className="hidden lg:flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border"
+                    <div className="hidden lg:flex items-center gap-1 text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border"
                         style={{ color: shiftColor, borderColor: shiftColor + '40', backgroundColor: shiftColor + '15' }}>
                         <span className="w-1 h-1 rounded-full animate-pulse" style={{ backgroundColor: shiftColor }} />
                         {shiftName} Shift
@@ -216,8 +216,8 @@ const App: React.FC = () => {
                 );
             })()}
             <div className="text-right hidden lg:block">
-                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Last Refresh</p>
-                <p className="text-sm font-mono text-slate-300">{lastRefresh.toLocaleTimeString()}</p>
+                <p className="text-[8px] text-slate-500 font-bold uppercase tracking-wider">Last Refresh</p>
+                <p className="text-xs font-mono text-slate-300">{lastRefresh.toLocaleTimeString()}</p>
             </div>
             
             {/* Alert Notification Badge */}
