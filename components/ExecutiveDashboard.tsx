@@ -322,6 +322,17 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
         const agvTotal = data.agvFleet.total;
         const agvBatt = data.agvFleet.avgBattery.toFixed(0);
 
+        const stsStatus = stsOp >= stsTotal * 0.85 ? HealthStatus.STABLE : stsOp >= stsTotal * 0.7 ? HealthStatus.WARNING : HealthStatus.CRITICAL;
+        const armgStatus = armgOp >= armgTotal * 0.85 ? HealthStatus.STABLE : armgOp >= armgTotal * 0.7 ? HealthStatus.WARNING : HealthStatus.CRITICAL;
+        const agvStatus = agvActive >= agvTotal * 0.7 ? HealthStatus.STABLE : agvActive >= agvTotal * 0.5 ? HealthStatus.WARNING : HealthStatus.CRITICAL;
+        const fleetStatus = [stsStatus, armgStatus, agvStatus].includes(HealthStatus.CRITICAL)
+          ? HealthStatus.CRITICAL
+          : [stsStatus, armgStatus, agvStatus].includes(HealthStatus.WARNING)
+            ? HealthStatus.WARNING
+            : HealthStatus.STABLE;
+        const fleetReadiness = Math.round(((stsOp / stsTotal) + (armgOp / armgTotal) + (agvActive / agvTotal)) / 3 * 100);
+        const fleetStatusLabel = fleetStatus === HealthStatus.CRITICAL ? 'CRITICAL' : fleetStatus === HealthStatus.WARNING ? 'DEGRADED' : 'NOMINAL';
+
         const fleetItems = [
           {
             label: 'STS Cranes',
@@ -373,7 +384,35 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
         ];
 
         return (
-          <div className="col-span-12 grid grid-cols-4 gap-4">
+          <div className="col-span-12 glass-panel rounded-xl">
+            <div className="bg-slate-800/50 p-4 border-b border-slate-700 flex justify-between items-center">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-slate-400/10 text-slate-400 rounded-lg">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                </div>
+                <div>
+                  <h3 className="text-[10px] font-black text-white uppercase tracking-widest">Equipment Fleet Summary</h3>
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wider">STS cranes · ARMG cranes · AGV fleet · Charging stations</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="text-right">
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wider">Readiness</p>
+                  <p className="text-sm font-mono font-bold text-slate-200">{fleetReadiness}%</p>
+                </div>
+                <span
+                  className="text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border"
+                  style={{
+                    color: statusColor(fleetStatus),
+                    borderColor: statusColor(fleetStatus) + '40',
+                    backgroundColor: statusColor(fleetStatus) + '15',
+                  }}
+                >
+                  {fleetStatusLabel}
+                </span>
+              </div>
+            </div>
+            <div className="grid grid-cols-4 gap-4 p-4">
             {fleetItems.map(item => (
               <div key={item.label} className="glass-panel p-4 rounded-xl flex items-center gap-3">
                 <div className="p-2 rounded-lg" style={{ backgroundColor: item.color + '15', color: item.color }}>
@@ -404,6 +443,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
                 </div>
               </div>
             ))}
+            </div>
           </div>
         );
       })()}
@@ -420,16 +460,24 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
               <p className="text-[10px] text-slate-500 uppercase tracking-wider">Cisco Network &bull; 5G &bull; Wired/Wireless &bull; Edge Compute &bull; SCADA/PLC</p>
             </div>
           </div>
-          <span
-            className="text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border"
-            style={{
-              color: statusColor(data.infraHealth.overallStatus),
-              borderColor: statusColor(data.infraHealth.overallStatus) + '40',
-              backgroundColor: statusColor(data.infraHealth.overallStatus) + '15',
-            }}
-          >
-            {statusLabel(data.infraHealth.overallStatus)}
-          </span>
+          <div className="flex items-center gap-4">
+            <div className="text-right">
+              <p className="text-[10px] text-slate-500 uppercase tracking-wider">Domains Up</p>
+              <p className="text-sm font-mono font-bold text-slate-200">
+                {data.infraHealth.nodes.filter((n: InfraNode) => n.status !== HealthStatus.CRITICAL).length} / {data.infraHealth.nodes.length}
+              </p>
+            </div>
+            <span
+              className="text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border"
+              style={{
+                color: statusColor(data.infraHealth.overallStatus),
+                borderColor: statusColor(data.infraHealth.overallStatus) + '40',
+                backgroundColor: statusColor(data.infraHealth.overallStatus) + '15',
+              }}
+            >
+              {statusLabel(data.infraHealth.overallStatus)}
+            </span>
+          </div>
         </div>
         <div className="grid grid-cols-6 divide-x divide-slate-700/50">
           {data.infraHealth.nodes.map((node: InfraNode) => (
@@ -455,31 +503,65 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
       </div>
 
       {/* KPIs Grouped by Domain */}
-      <div className="col-span-12">
-        <h3 className="text-[10px] font-black text-white uppercase tracking-widest mb-4 border-l-4 border-blue-500 pl-3">Service KPIs</h3>
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-          {data.categories.map(cat => (
-            <div key={cat.id}>
-              <div className="flex items-center gap-2 mb-2">
-                <div
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{
-                    backgroundColor: cat.health >= 90 ? COLORS.STABLE : cat.health >= 80 ? COLORS.WARNING : COLORS.CRITICAL,
-                    boxShadow: `0 0 6px ${cat.health >= 90 ? COLORS.STABLE : cat.health >= 80 ? COLORS.WARNING : COLORS.CRITICAL}80`,
-                  }}
-                />
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{cat.name}</span>
-                <span className="text-[10px] text-slate-600 ml-auto font-mono">{cat.health}%</span>
+      {(() => {
+        const avgKpiHealth = Math.round(data.categories.reduce((s, c) => s + c.health, 0) / data.categories.length);
+        const worstCatHealth = Math.min(...data.categories.map(c => c.health));
+        const kpiStatus = worstCatHealth >= 90 ? HealthStatus.STABLE : worstCatHealth >= 80 ? HealthStatus.WARNING : HealthStatus.CRITICAL;
+        const kpiStatusLabel = kpiStatus === HealthStatus.CRITICAL ? 'CRITICAL' : kpiStatus === HealthStatus.WARNING ? 'AT RISK' : 'ON TARGET';
+        return (
+          <div className="col-span-12 glass-panel rounded-xl">
+            <div className="bg-slate-800/50 p-4 border-b border-slate-700 flex justify-between items-center">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-blue-500/10 text-blue-400 rounded-lg">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                </div>
+                <div>
+                  <h3 className="text-[10px] font-black text-white uppercase tracking-widest">Service KPIs</h3>
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wider">Port-wide operational metrics by domain</p>
+                </div>
               </div>
-              <div className="flex flex-col gap-2">
-                {cat.kpis.map(kpi => (
-                  <KpiCard key={kpi.id} kpi={kpi} />
-                ))}
+              <div className="flex items-center gap-4">
+                <div className="text-right">
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wider">Avg Health</p>
+                  <p className="text-sm font-mono font-bold text-slate-200">{avgKpiHealth}%</p>
+                </div>
+                <span
+                  className="text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border"
+                  style={{
+                    color: statusColor(kpiStatus),
+                    borderColor: statusColor(kpiStatus) + '40',
+                    backgroundColor: statusColor(kpiStatus) + '15',
+                  }}
+                >
+                  {kpiStatusLabel}
+                </span>
               </div>
             </div>
-          ))}
-        </div>
-      </div>
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 p-4">
+              {data.categories.map(cat => (
+                <div key={cat.id}>
+                  <div className="flex items-center gap-2 mb-2">
+                    <div
+                      className="w-1.5 h-1.5 rounded-full"
+                      style={{
+                        backgroundColor: cat.health >= 90 ? COLORS.STABLE : cat.health >= 80 ? COLORS.WARNING : COLORS.CRITICAL,
+                        boxShadow: `0 0 6px ${cat.health >= 90 ? COLORS.STABLE : cat.health >= 80 ? COLORS.WARNING : COLORS.CRITICAL}80`,
+                      }}
+                    />
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{cat.name}</span>
+                    <span className="text-[10px] text-slate-600 ml-auto font-mono">{cat.health}%</span>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    {cat.kpis.map(kpi => (
+                      <KpiCard key={kpi.id} kpi={kpi} />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };
