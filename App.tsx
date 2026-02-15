@@ -147,13 +147,40 @@ const App: React.FC = () => {
 
   if (!data) return <div className="h-screen w-full flex items-center justify-center text-blue-500 font-bold text-xl animate-pulse">PSA PORT COMMAND CENTER LOADING...</div>;
 
-  // Parse structured intelligence — splits on ||, strips LABEL: prefix, falls back to numbered sentences
+  // Parse structured intelligence into 3 sections.
+  // Tries multiple strategies to handle varying LLM output formats.
   const parseBriefing = (raw: string): [string | null, string | null, string | null] => {
     if (!raw) return [null, null, null];
-    const pipeParts = raw.split('||');
-    if (pipeParts.length === 3) return pipeParts.map(p => p.replace(/^[A-Z_]+:\s*/i, '').trim()) as [string, string, string];
+
+    // Strategy 1: expected "LABEL: text || LABEL: text || LABEL: text" format
+    const pipeParts = raw.split(/\s*\|\|\s*/);
+    if (pipeParts.length === 3) {
+      return pipeParts.map(p => p.replace(/^[A-Z_]+:\s*/, '').trim()) as [string, string, string];
+    }
+
+    // Strategy 2: model skipped || but kept LABEL: prefixes (≥6 uppercase chars before colon)
+    // Matches e.g. SHIFT_STATUS: ... EQUIPMENT_ALERT: ... DISPATCH_ACTION: ...
+    const labelRe = /[A-Z][A-Z_]{5,}:/g;
+    const positions: { idx: number; end: number }[] = [];
+    let m: RegExpExecArray | null;
+    while ((m = labelRe.exec(raw)) !== null) {
+      positions.push({ idx: m.index, end: m.index + m[0].length });
+    }
+    if (positions.length >= 3) {
+      const parts = positions.slice(0, 3).map((pos, i) => {
+        const start = pos.end;
+        const end = i + 1 < positions.length ? positions[i + 1].idx : raw.length;
+        return raw.slice(start, end).trim();
+      });
+      return parts as [string, string, string];
+    }
+
+    // Strategy 3: numbered list "1. text 2. text 3. text"
     const sentences = raw.split(/\d\.\s+(?:\*\*[^*]+\*\*:?\s*)?/);
-    if (sentences.length >= 4) return sentences.slice(1, 4).map(s => s.replace(/\s*\d+\.\s*$/, '').trim()) as [string, string, string];
+    if (sentences.length >= 4) {
+      return sentences.slice(1, 4).map(s => s.replace(/\s*\d+\.\s*$/, '').trim()) as [string, string, string];
+    }
+
     return [raw, null, null];
   };
 

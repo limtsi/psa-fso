@@ -14,7 +14,7 @@ export const getAIBriefing = async (data: PortData): Promise<string> => {
     Critical Alerts: ${data.activeAlerts.map(a => a.message).join(', ')}
     KPI Highlights: ${data.categories.map(c => `${c.name} (${c.health}%)`).join('; ')}
 
-    Format (respond with ONLY this structure, no markdown, one sentence each):
+    Respond on ONE LINE only, using EXACTLY this structure with || as separators, no markdown:
     OVERALL_STATUS: [sentence] || CRITICAL_BOTTLENECK: [sentence] || IMMEDIATE_ACTION: [sentence]
 
     /no_think
@@ -61,8 +61,8 @@ export const getOperationsBriefing = async (data: PortData): Promise<string> => 
     TOS Subsystems: ${data.tosHealth.subsystems.map(s => `${s.name}: ${s.metric}${s.metricUnit}`).join(' | ')}
     Active Alerts: ${data.activeAlerts.map(a => a.message).join('; ') || 'None'}
 
-    Format (one sentence each, no markdown, use equipment IDs where relevant):
-    SHIFT_STATUS: [current shift operational posture] || EQUIPMENT_ALERT: [most critical equipment issue right now] || DISPATCH_ACTION: [specific crew action needed in next 30 minutes]
+    Respond on ONE LINE only, using EXACTLY this structure with || as separators, no markdown:
+    SHIFT_STATUS: [sentence] || EQUIPMENT_ALERT: [sentence] || DISPATCH_ACTION: [sentence]
 
     /no_think
   `;
@@ -99,8 +99,8 @@ export const getServiceBriefing = async (data: PortData): Promise<string> => {
     TOS Subsystems: ${data.tosHealth.subsystems.map(s => `${s.name} (${s.status})`).join(' | ')}
     Infrastructure domains: ${data.infraHealth.nodes.map(n => `${n.name}: ${n.metric}${n.metricUnit}`).join(' | ')}
 
-    Format (one sentence each, no markdown):
-    SERVICE_HEALTH: [overall service dependency posture] || DEPENDENCY_RISK: [highest-risk dependency chain or cascade risk] || REMEDIATION_STEP: [specific technical action to restore or protect service health]
+    Respond on ONE LINE only, using EXACTLY this structure with || as separators, no markdown:
+    SERVICE_HEALTH: [sentence] || DEPENDENCY_RISK: [sentence] || REMEDIATION_STEP: [sentence]
 
     /no_think
   `;
