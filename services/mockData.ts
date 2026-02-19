@@ -89,7 +89,7 @@ export const fetchPortData = (): PortData => {
       id: 'a2',
       timestamp: new Date(now.getTime() - 8 * 60000).toISOString(), // 8 minutes ago
       category: 'Berth Operations',
-      message: 'Vessel "MSC LEO" waiting time exceeding SLA (3.5 hrs)',
+      message: 'Vessel "MSC Irina" waiting time exceeding SLA — berth B24 allocation delayed',
       severity: AlertSeverity.WARNING,
       status: 'active',
       relatedEquipment: 'Berth B24',
@@ -129,9 +129,19 @@ export const fetchPortData = (): PortData => {
   // Berth vessel assignments and statuses — single source of truth used by both
   // quayCranes and berths generation. Index: (finger-2)*4 + (block-1), fingers 2&3, blocks 1-4.
   const berthVessels = [
-    'Ever Given', 'Maersk Mc-Kinney', 'CMA CGM Rivoli', 'HMM Rotterdam',  // Finger 2: B21–B24
-    'MSC Oscar', 'OOCL Hong Kong', 'Yang Ming Warmth', 'ONE Columba',       // Finger 3: B31–B34
+    'MSC Tessa', 'Maersk Essen', 'CMA CGM Jacques Saadé', 'HMM Algeciras',  // Finger 2: B21–B24
+    'COSCO Taurus', 'OOCL Hong Kong', 'ONE Minato', 'Ever Apex',             // Finger 3: B31–B34
   ];
+  const vesselCapacities: Record<string, number> = {
+    'MSC Tessa': 24116,
+    'Maersk Essen': 18340,
+    'CMA CGM Jacques Saadé': 23112,
+    'HMM Algeciras': 23964,
+    'COSCO Taurus': 20119,
+    'OOCL Hong Kong': 21413,
+    'ONE Minato': 14000,
+    'Ever Apex': 24004,
+  };
   const berthStatuses: BerthSlot['status'][] = [
     'occupied', 'occupied', 'occupied', 'arriving',   // Finger 2
     'departing', 'occupied', 'occupied', 'vacant',    // Finger 3 — B34 vacant
@@ -274,7 +284,7 @@ export const fetchPortData = (): PortData => {
   };
 
   // Container Flow — PSA transshipment is ~85% of volume
-  const dailyTeu = 108000 + Math.floor(Math.random() * 12000); // ~120k TEU/day at full capacity
+  const dailyTeu = 15000 + Math.floor(Math.random() * 6000); // ~15-21k TEU/day for 8-berth (2-finger) view
   const transshipPct = 0.82 + Math.random() * 0.06; // 82-88%
   const transshipment = Math.floor(dailyTeu * transshipPct);
   const remaining = dailyTeu - transshipment;
@@ -286,27 +296,27 @@ export const fetchPortData = (): PortData => {
     const h = new Date(now.getTime() - (7 - i) * 3600000);
     return {
       time: h.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      actual: Math.floor(4200 + Math.random() * 1600),
-      target: 5000,
+      actual: Math.floor(600 + Math.random() * 300),
+      target: 850,
     };
   });
 
-  // Derive avgDwellTime before building containerFlow so dwellHistory can use it
-  const avgDwellTime = +(2.8 + Math.random() * 1.4).toFixed(1);
+  // Derive avgDwellTime (in days) before building containerFlow so dwellHistory can use it
+  const avgDwellTime = +(2.5 + Math.random() * 1.0).toFixed(1);
 
   // Per-metric 24-hour histories (must be declared before containerFlow)
-  const teuHistory       = makeHistory(dailyTeu / 1000, 5, 80, 130, 1);
+  const teuHistory       = makeHistory(dailyTeu / 1000, 1.5, 10, 25, 1);
   const transshipHistory = makeHistory(Math.round((transshipment / dailyTeu) * 100), 3, 75, 95, 1);
-  const dwellHistory     = makeHistory(avgDwellTime, 0.5, 1, 6, 1);
+  const dwellHistory     = makeHistory(avgDwellTime, 0.3, 1.5, 5, 1);
 
   const containerFlow: ContainerFlow = {
     dailyTeu,
-    dailyTarget: 120000,
+    dailyTarget: 21000,
     import: importTeu,
     export: exportTeu,
     transshipment,
     avgDwellTime,
-    dwellTimeTarget: 3.5,
+    dwellTimeTarget: 3.0,
     hourlyThroughput,
     teuHistory,
     transshipHistory,
@@ -317,7 +327,7 @@ export const fetchPortData = (): PortData => {
   const infraNodes: InfraNode[] = [
     {
       id: 'infra-5g',
-      name: '5G Network',
+      name: '5G Network (SingTel)',
       status: Math.random() > 0.06 ? HealthStatus.STABLE : HealthStatus.WARNING,
       metric: +(6 + Math.random() * 6).toFixed(1),
       metricUnit: 'ms',
@@ -380,7 +390,7 @@ export const fetchPortData = (): PortData => {
     for (let pos = 1; pos <= 4; pos++) {
       const status = berthStatuses[bvIdx];
       const isVacant = status === 'vacant';
-      const cargoTotal = isVacant ? 0 : 800 + Math.floor(Math.random() * 1200);
+      const cargoTotal = isVacant ? 0 : 3000 + Math.floor(Math.random() * 5000);
       const cargoProgress = isVacant ? 0
         : status === 'arriving' ? Math.floor(Math.random() * 10)
         : status === 'departing' ? 85 + Math.floor(Math.random() * 15)
@@ -393,7 +403,8 @@ export const fetchPortData = (): PortData => {
         finger,
         position: pos,
         vesselName: isVacant ? null : berthVessels[bvIdx],
-        vesselLength: isVacant ? 0 : 280 + Math.floor(Math.random() * 120),
+        vesselLength: isVacant ? 0 : 350 + Math.floor(Math.random() * 50),
+        vesselCapacity: isVacant ? null : (vesselCapacities[berthVessels[bvIdx]] ?? null),
         status,
         eta: `${String(etaH).padStart(2, '0')}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}`,
         etd: `${String(etdH).padStart(2, '0')}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}`,
@@ -407,7 +418,7 @@ export const fetchPortData = (): PortData => {
 
   // Operational Events — simulated EDA event stream
   const eventTemplates: { severity: OperationalEvent['severity']; source: string; message: string }[] = [
-    { severity: 'info',     source: 'STS-231',      message: 'Spreader cycle completed — vessel Ever Given' },
+    { severity: 'info',     source: 'STS-231',      message: 'Spreader cycle completed — vessel MSC Tessa' },
     { severity: 'info',     source: 'ARMG-22-1',    message: 'Container stack move completed at T22 Bay 14' },
     { severity: 'warning',  source: 'AGV-017',      message: 'Battery SOC below 25% — routing to charging station' },
     { severity: 'info',     source: 'Gate Ops',      message: 'Prime mover PMV-0384 cleared gate lane 3' },
@@ -416,11 +427,11 @@ export const fetchPortData = (): PortData => {
     { severity: 'info',     source: '5G Network',   message: 'Sector F2-North handover completed — latency 4.2ms' },
     { severity: 'info',     source: 'EDA Broker',   message: 'Event throughput nominal — 14,832 events/sec' },
     { severity: 'warning',  source: 'SCADA/PLC',    message: 'Controller PLC-T23 response time elevated (12ms)' },
-    { severity: 'info',     source: 'Vessel Plan',  message: 'MSC Oscar ETA updated — berth B22 allocation confirmed' },
+    { severity: 'info',     source: 'Vessel Plan',  message: 'Maersk Essen ETA updated — berth B22 allocation confirmed' },
     { severity: 'critical', source: 'ARMG-31-2',    message: 'Anti-collision alarm triggered — crane halted at T31' },
     { severity: 'info',     source: 'AGV-088',      message: 'Charging complete — SOC 95% — returning to dispatch' },
     { severity: 'warning',  source: 'Edge Compute', message: 'Node EC-02 CPU utilization at 89% — scaling workload' },
-    { severity: 'info',     source: 'STS-244',      message: 'Twin-lift cycle initiated — vessel CMA CGM Rivoli' },
+    { severity: 'info',     source: 'STS-244',      message: 'Twin-lift cycle initiated — vessel CMA CGM Jacques Saadé' },
     { severity: 'info',     source: 'Yard Mgmt',    message: 'Reshuffle task queued for T24 — 3 re-handles planned' },
   ];
   const operationalEvents: OperationalEvent[] = [];
@@ -614,8 +625,8 @@ export const fetchPortData = (): PortData => {
   // 24-hour health history
   const healthHistory = makeHistory(overallHealth, 3, 65, 100, 1);
 
-  const revenueImpact = 125000 + Math.random() * 50000;
-  const revenueHistory = makeHistory(Math.round(revenueImpact / 1000), 20, 50, 300, 0);
+  const revenueImpact = 500000 + Math.random() * 1500000;
+  const revenueHistory = makeHistory(Math.round(revenueImpact / 1000), 200, 200, 3000, 0);
 
   return {
     overallHealth,
@@ -623,7 +634,7 @@ export const fetchPortData = (): PortData => {
     revenueHistory,
     categories,
     activeAlerts: alerts,
-    vesselQueue: 12 + Math.floor(Math.random() * 5),
+    vesselQueue: 35 + Math.floor(Math.random() * 20),
     revenueImpact,
     agvFleet,
     quayCranes,

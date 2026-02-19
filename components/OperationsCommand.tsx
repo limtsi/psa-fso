@@ -179,7 +179,8 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
   const teuPct = Math.round((data.containerFlow.dailyTeu / data.containerFlow.dailyTarget) * 100);
   const teuColor = teuPct >= 90 ? '#22c55e' : teuPct >= 75 ? '#f59e0b' : '#ef4444';
   const healthColor = data.overallHealth > 90 ? '#22c55e' : data.overallHealth > 80 ? '#f59e0b' : '#ef4444';
-  const revenueRisk = Math.round(data.revenueImpact / 1000);
+  const fmtRevenue = (v: number) => v >= 1000000 ? `$${(v / 1000000).toFixed(1)}M` : `$${Math.round(v / 1000)}k`;
+  const revenueRisk = fmtRevenue(data.revenueImpact);
 
   return (
     <div className="flex flex-col">
@@ -243,7 +244,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
         <div className="flex items-center gap-2 glass-panel px-3 py-1.5 rounded-lg border border-red-500/20 bg-red-500/5">
           <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#f87171" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
           <span className="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Revenue Risk</span>
-          <span className="text-[10px] font-bold text-red-400 font-mono">${revenueRisk}k</span>
+          <span className="text-[10px] font-bold text-red-400 font-mono">{revenueRisk}</span>
           <span className="text-[8px] text-slate-600">{data.vesselQueue} queued</span>
         </div>
         {/* Port Health */}
@@ -312,7 +313,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={sc.text}><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.26 1.5 4.8 1.62 6"/><path d="M12 10V2"/></svg>
                                     <span className="text-[11px] font-bold text-slate-200 truncate">{berth.vesselName}</span>
                                   </div>
-                                  <div className="text-[8px] text-slate-500 font-mono mb-1.5">{berth.vesselLength}m &bull; ETA {berth.eta} &bull; ETD {berth.etd}</div>
+                                  <div className="text-[8px] text-slate-500 font-mono mb-1.5">{berth.vesselCapacity ? `${berth.vesselCapacity.toLocaleString()} TEU | ` : ''}{berth.vesselLength}m &bull; ETA {berth.eta} &bull; ETD {berth.etd}</div>
                                   {/* Cargo progress */}
                                   <div className="flex items-center gap-1.5">
                                     <div className="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
@@ -561,7 +562,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                 const borderColor = density > 85 ? '#ef4444' : density > 75 ? '#f59e0b' : '#06b6d4';
                                 const bgColor = density > 85 ? 'bg-red-500/5' : density > 75 ? 'bg-amber-500/5' : 'bg-cyan-500/5';
                                 const dotColor = density > 85 ? 'bg-red-500 shadow-[0_0_8px_#ef4444]' : density > 75 ? 'bg-amber-500 shadow-[0_0_8px_#f59e0b]' : 'bg-green-500';
-                                const dwellColor = dwellTime > 4.0 ? 'text-red-400' : dwellTime > 3.0 ? 'text-amber-400' : 'text-slate-300';
+                                const dwellColor = dwellTime > 3.5 ? 'text-red-400' : dwellTime > 3.0 ? 'text-amber-400' : 'text-slate-300';
 
                                 return (
                                     <div key={i} className={`glass-panel rounded-xl p-3.5 flex flex-col border-b-4 transition-colors ${bgColor}`} style={{ borderBottomColor: borderColor }}>
@@ -587,7 +588,7 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                                 </div>
                                             </div>
                                             <div className="text-right">
-                                                <span className={`text-sm font-bold ${dwellColor}`}>{dwellTime}h</span>
+                                                <span className={`text-sm font-bold ${dwellColor}`}>{dwellTime}d</span>
                                                 <p className="text-[8px] text-slate-600">Avg Dwell</p>
                                             </div>
                                         </div>
@@ -613,9 +614,10 @@ export const OperationsCommand: React.FC<OperationsCommandProps> = ({ data }) =>
                                             <div className="flex gap-2">
                                                 {blockCranes.map(yc => (
                                                     <div key={yc.id} className="flex-1 flex flex-col items-center bg-slate-900/50 p-1.5 rounded border border-slate-800 group relative">
-                                                        <div className={`w-1 h-1 rounded-full mb-1 ${yc.status === HealthStatus.STABLE ? 'bg-green-500' : yc.status === HealthStatus.WARNING ? 'bg-amber-500' : 'bg-red-500'}`} />
-                                                        <span className="text-[8px] text-slate-400 font-mono">{yc.id.split('-').pop()}</span>
-                                                        <div className="text-[9px] font-bold text-slate-300 mt-0.5">{yc.movesPerHour.toFixed(0)}</div>
+                                                        <div className={`w-1 h-1 rounded-full mb-0.5 ${yc.status === HealthStatus.STABLE ? 'bg-green-500' : yc.status === HealthStatus.WARNING ? 'bg-amber-500' : 'bg-red-500'}`} />
+                                                        <span className="text-[7px] text-slate-500 font-mono">{yc.id}</span>
+                                                        <div className="text-[10px] font-bold text-slate-300 mt-0.5">{yc.movesPerHour.toFixed(0)}</div>
+                                                        <div className="text-[7px] text-slate-600">MPH</div>
                                                         <div className="absolute -top-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-800 text-[7px] px-1 py-0.5 rounded border border-slate-700 pointer-events-none z-30">
                                                             {yc.availability.toFixed(0)}% AVAIL
                                                         </div>

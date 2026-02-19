@@ -105,12 +105,12 @@ export interface ContainerFlow {
   import: number;
   export: number;
   transshipment: number;
-  avgDwellTime: number;       // hours
-  dwellTimeTarget: number;    // hours
+  avgDwellTime: number;       // days
+  dwellTimeTarget: number;    // days
   hourlyThroughput: { time: string; actual: number; target: number }[];
   teuHistory: { time: string; value: number }[];         // 24-point hourly TEU in thousands
   transshipHistory: { time: string; value: number }[];   // 24-point transshipment %
-  dwellHistory: { time: string; value: number }[];       // 24-point avg dwell time in hours
+  dwellHistory: { time: string; value: number }[];       // 24-point avg dwell time in days
 }
 
 export interface OperationalEvent {
@@ -127,6 +127,7 @@ export interface BerthSlot {
   position: number;          // 1-4 (maps to yard block)
   vesselName: string | null; // null if berth is empty
   vesselLength: number;      // metres
+  vesselCapacity: number | null;  // TEU capacity of the vessel
   status: 'occupied' | 'arriving' | 'departing' | 'vacant';
   eta: string;               // HH:MM
   etd: string;               // HH:MM

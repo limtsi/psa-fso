@@ -49,6 +49,8 @@ const hrFormatter = (t: string) => {
 const chartTooltipStyle = { backgroundColor: '#1e293b', border: '1px solid #334155', fontSize: '11px' };
 const chartItemStyle = { color: '#e2e8f0' };
 
+const fmtRevenue = (v: number) => v >= 1000000 ? `$${(v / 1000000).toFixed(1)}M` : `$${Math.round(v / 1000)}k`;
+
 export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) => {
   const healthData = [
     { name: 'Health', value: data.overallHealth },
@@ -159,9 +161,9 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
               <BarChart data={data.containerFlow.teuHistory.filter((_, i) => i % 3 === 0)} margin={{ left: -5, right: 5, top: 5, bottom: 0 }} barCategoryGap="20%">
                 <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
                 <XAxis dataKey="time" stroke="#94a3b8" fontSize={9} tickLine={false} tickFormatter={hrFormatter} />
-                <YAxis domain={[80, 130]} stroke="#94a3b8" fontSize={9} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${v}k`} />
+                <YAxis domain={[10, 25]} stroke="#94a3b8" fontSize={9} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${v}k`} />
                 <Tooltip contentStyle={chartTooltipStyle} itemStyle={chartItemStyle} formatter={(v: number) => [`${v}k TEU`, 'Volume']} labelFormatter={(l: string) => `Time: ${hrFormatter(l)}`} />
-                <ReferenceLine y={120} stroke={COLORS.WARNING} strokeDasharray="4 4" strokeWidth={1} />
+                <ReferenceLine y={21} stroke={COLORS.WARNING} strokeDasharray="4 4" strokeWidth={1} />
                 <Bar dataKey="value" fill="#06b6d4" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -201,8 +203,8 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={dwellColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Avg Dwell Time</p>
           </div>
-          <p className="text-2xl font-bold" style={{ color: dwellColor }}>{data.containerFlow.avgDwellTime}h</p>
-          <p className="text-[10px] text-slate-500 mt-1 mb-3">Target: {data.containerFlow.dwellTimeTarget}h</p>
+          <p className="text-2xl font-bold" style={{ color: dwellColor }}>{data.containerFlow.avgDwellTime}d</p>
+          <p className="text-[10px] text-slate-500 mt-1 mb-3">Target: {data.containerFlow.dwellTimeTarget} days</p>
           <div className="flex-1 min-h-[80px]">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data.containerFlow.dwellHistory} margin={{ left: -5, right: 5, top: 5, bottom: 0 }}>
@@ -214,8 +216,8 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
                 <XAxis dataKey="time" stroke="#94a3b8" fontSize={9} tickLine={false} interval={5} tickFormatter={hrFormatter} />
-                <YAxis domain={[1, 6]} stroke="#94a3b8" fontSize={9} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${v}h`} />
-                <Tooltip contentStyle={chartTooltipStyle} itemStyle={chartItemStyle} formatter={(v: number) => [`${v}h`, 'Dwell']} labelFormatter={(l: string) => `Time: ${hrFormatter(l)}`} />
+                <YAxis domain={[1, 5]} stroke="#94a3b8" fontSize={9} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${v}d`} />
+                <Tooltip contentStyle={chartTooltipStyle} itemStyle={chartItemStyle} formatter={(v: number) => [`${v} days`, 'Dwell']} labelFormatter={(l: string) => `Time: ${hrFormatter(l)}`} />
                 <ReferenceLine y={data.containerFlow.dwellTimeTarget} stroke={COLORS.WARNING} strokeDasharray="4 4" strokeWidth={1} />
                 <Area type="monotone" dataKey="value" stroke={dwellColor} fill="url(#dwellGrad)" strokeWidth={2} />
               </AreaChart>
@@ -229,7 +231,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f87171" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
             <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Revenue Risk</p>
           </div>
-          <p className="text-2xl font-bold text-red-400">${Math.round(data.revenueImpact / 1000)}k</p>
+          <p className="text-2xl font-bold text-red-400">{fmtRevenue(data.revenueImpact)}</p>
           <p className="text-[10px] text-slate-500 mt-1 mb-3">{data.vesselQueue} vessels queued</p>
           <div className="flex-1 min-h-[80px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -242,8 +244,8 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ data }) 
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
                 <XAxis dataKey="time" stroke="#94a3b8" fontSize={9} tickLine={false} interval={5} tickFormatter={hrFormatter} />
-                <YAxis domain={[50, 300]} stroke="#94a3b8" fontSize={9} tickLine={false} axisLine={false} tickFormatter={(v: number) => `$${v}k`} />
-                <Tooltip contentStyle={chartTooltipStyle} itemStyle={chartItemStyle} formatter={(v: number) => [`$${v}k`, 'Risk']} labelFormatter={(l: string) => `Time: ${hrFormatter(l)}`} />
+                <YAxis domain={[200, 3000]} stroke="#94a3b8" fontSize={9} tickLine={false} axisLine={false} tickFormatter={(v: number) => v >= 1000 ? `$${(v/1000).toFixed(1)}M` : `$${v}k`} />
+                <Tooltip contentStyle={chartTooltipStyle} itemStyle={chartItemStyle} formatter={(v: number) => [v >= 1000 ? `$${(v/1000).toFixed(1)}M` : `$${v}k`, 'Risk']} labelFormatter={(l: string) => `Time: ${hrFormatter(l)}`} />
                 <Area type="monotone" dataKey="value" stroke="#f87171" fill="url(#revGrad)" strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>

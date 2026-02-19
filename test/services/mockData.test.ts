@@ -107,7 +107,7 @@ describe('mockData.ts - fetchPortData', () => {
     expect(data.infraHealth.nodes).toHaveLength(6);
 
     const nodeNames = data.infraHealth.nodes.map(n => n.name);
-    expect(nodeNames).toContain('5G Network');
+    expect(nodeNames).toContain('5G Network (SingTel)');
     expect(nodeNames).toContain('SCADA / PLC'); // Note: space in name
   });
 });
