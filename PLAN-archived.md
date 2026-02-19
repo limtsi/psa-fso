@@ -1,5 +1,14 @@
-
 # PSA Port Command Center Dashboard - Implementation Plan
+
+> **⚠️ ARCHIVED DOCUMENT**  
+> This was the original planning document from project inception.  
+> The project has evolved significantly since this was written.  
+> **Current documentation:** See README.md, CLAUDE.md, and files in `documentation/` folder.  
+> **Key change:** Project now uses local Ollama (qwen3:8b) instead of Gemini API.
+
+---
+
+# Original Implementation Plan
 
 ## 1. Objective
 Create a high-fidelity, React-based Command Center dashboard that mimics the visual language and functional depth of Splunk ITSI Glass Tables, specifically tailored for PSA Singapore's port operations (Berth Ops, Container Handling, Terminal Ops, IT/OT).
